@@ -43,11 +43,11 @@ for (const theme of ['midnight', 'dawn']) {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await setup(page, theme);
-      await expect(page.getByText('2 loaded / 250 active')).toBeVisible();
+      await expect(page.getByText('2 loaded', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'alice', exact: true }).first().click();
       let dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
-      await expect(dialog.getByRole('link', { name: 'NAS registry' })).toHaveAttribute('href', '/cniap/radius/nas?q=192.0.2.1');
+      await expect(dialog.getByRole('link', { name: 'NAS registry' })).toHaveAttribute('href', '/cniap/radius/nas?search=192.0.2.1');
       await dialog.getByRole('button', { name: 'Close session record' }).click();
       await page.getByRole('tab', { name: 'Session history', exact: true }).click();
       await page.getByRole('button', { name: 'history"operator', exact: true }).click();
@@ -127,4 +127,153 @@ test('permits the audit-only reader and avoids unauthorized session reads', asyn
   await expect(page.getByText('audit-user', { exact: true })).toBeVisible();
   expect(requests.some((url) => url.includes('/sessions/active'))).toBe(false);
   expect(requests.some((url) => url.includes('/sessions/count'))).toBe(false);
+});
+
+test('searches loaded context, keeps one workspace heading, and follows the NAS search link', async ({ page }, testInfo) => {
+  await setup(page, 'dawn');
+  await expect(page.getByRole('heading', { name: 'Active sessions', exact: true })).toHaveCount(1);
+  await expect(page.getByText('250', { exact: true })).toHaveCount(1);
+  await expect(page.locator('thead tr')).toHaveCount(1);
+  if (testInfo.project.name === 'mobile') {
+    expect((await page.locator('tbody tr').first().boundingBox())!.y).toBeLessThan(640);
+    await expect(page.getByRole('tab', { name: 'Active sessions', exact: true })).toBeInViewport();
+  }
+  const search = page.getByRole('searchbox', { name: 'Search loaded sessions' });
+  if (testInfo.project.name === 'mobile') expect((await search.boundingBox())!.width).toBeGreaterThan(320);
+  for (const term of ['192.0.2.1', '198.51.100.1']) {
+    await search.fill(term);
+    await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(1);
+  }
+  await search.fill('shared-id');
+  await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(2);
+  await search.fill('missing');
+  await expect(page.getByText('No sessions match this search')).toBeVisible();
+  await search.fill('192.0.2.1');
+  await page.getByRole('button', { name: 'alice', exact: true }).click();
+  await page.getByRole('link', { name: 'NAS registry' }).click();
+  await expect(page).toHaveURL(/\/radius\/nas\?search=192\.0\.2\.1$/);
+  await expect.poll(() => page.locator('input').evaluateAll((inputs) => inputs.some((input) => (input as HTMLInputElement).value === '192.0.2.1'))).toBe(true);
+});
+
+test('completes reconciliation using the backend envelope and query threshold', async ({ page }) => {
+  await setup(page, 'midnight');
+  let calls = 0;
+  await page.route('**/api/v1/radius/quotas/reconcile-stale**', (route) => {
+    calls++;
+    expect(route.request().method()).toBe('POST');
+    expect(new URL(route.request().url()).searchParams.get('threshold_minutes')).toBe('60');
+    return route.fulfill({ json: { status: 'success', message: 'Cleaned up 3 stale sessions', data: { count: 3 } } });
+  });
+  await page.getByRole('button', { name: 'Reconcile stale sessions' }).click();
+  await page.getByRole('button', { name: 'Reconcile', exact: true }).click();
+  await expect(page.getByText('3 stale records closed.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Reconciliation failed', { exact: true })).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
+test('uses one device authorization action and blocks duplicate pending writes', async ({ page }) => {
+  await setup(page, 'dawn');
+  let device = { ...deviceRows[0] };
+  const updates: boolean[] = [];
+  let release!: () => void;
+  let hold = true;
+  await page.route('**/api/v1/hotspot/devices?*', (route) => route.fulfill({ json: { items: [device], total: 1 } }));
+  await page.route('**/api/v1/hotspot/devices/71', async (route) => {
+    expect(route.request().method()).toBe('PATCH');
+    const body = route.request().postDataJSON() as { is_blocked: boolean };
+    updates.push(body.is_blocked);
+    if (hold) await new Promise<void>((resolve) => { release = resolve; });
+    device = { ...device, is_blocked: body.is_blocked };
+    await route.fulfill({ json: { data: device } });
+  });
+  await page.getByRole('tab', { name: 'Hotspot devices', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Remove device/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Block MAC', exact: true }).click();
+  await expect.poll(() => updates.length).toBe(1);
+  const pending = page.getByRole('button', { name: 'Saving...', exact: true });
+  await expect(pending).toBeDisabled();
+  await pending.dispatchEvent('click');
+  expect(updates).toEqual([true]);
+  hold = false;
+  release();
+  await page.getByRole('button', { name: 'Allow access', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Block MAC', exact: true })).toBeEnabled();
+  expect(updates).toEqual([true, false]);
+});
+
+test('cancels and submits a session-scoped disconnect without duplicate requests', async ({ page }) => {
+  await setup(page, 'midnight');
+  const requests: unknown[] = [];
+  let release!: () => void;
+  await page.route('**/api/v1/radius/sessions/disconnect', async (route) => {
+    requests.push(route.request().postDataJSON());
+    await new Promise<void>((resolve) => { release = resolve; });
+    await route.fulfill({ json: { status: 'queued', message: 'Request submitted' } });
+  });
+  const action = page.getByRole('button', { name: 'Terminate session for alice', exact: true }).first();
+  await action.click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(action).toBeEnabled();
+  expect(requests).toEqual([]);
+  await action.click();
+  await page.getByRole('button', { name: 'Terminate', exact: true }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toEqual({ username: 'alice', nas_ip: '192.0.2.1', session_id: 'shared-id' });
+  await expect(page.locator('button[aria-label="Terminate session for alice"]').first()).toBeDisabled();
+  release();
+  await expect(page.getByText('Disconnect requested', { exact: true })).toBeVisible();
+  await expect(action).toBeEnabled();
+});
+
+test('retains only failed bulk targets for review', async ({ page }) => {
+  await setup(page, 'dawn');
+  const requests: string[] = [];
+  await page.route('**/api/v1/radius/sessions/disconnect', (route) => {
+    const body = route.request().postDataJSON() as { nas_ip: string };
+    requests.push(body.nas_ip);
+    return body.nas_ip === '192.0.2.2' ? route.fulfill({ status: 503, json: { detail: 'Isolated request failure' } }) : route.fulfill({ json: { status: 'queued', message: 'Request submitted' } });
+  });
+  const selectAll = page.getByRole('checkbox', { name: 'Select all rows on this page' });
+  await selectAll.locator('xpath=ancestor::label').click();
+  await expect(selectAll).toBeChecked();
+  await page.getByRole('button', { name: 'Terminate', exact: true }).click();
+  await page.getByRole('button', { name: 'Terminate sessions', exact: true }).click();
+  await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
+  await expect(page.locator('tbody input[type="checkbox"]').first()).not.toBeChecked();
+  await expect(page.locator('tbody input[type="checkbox"]').nth(1)).toBeChecked();
+  expect(requests.sort()).toEqual(['192.0.2.1', '192.0.2.2']);
+});
+
+test('exports active sessions through the configured API path', async ({ page }) => {
+  await setup(page, 'dawn');
+  await page.route('**/api/v1/export/sessions?*', (route) => {
+    const url = new URL(route.request().url());
+    expect(url.pathname).toBe('/cniap/api/v1/export/sessions');
+    expect(url.searchParams.get('active_only')).toBe('true');
+    return route.fulfill({ contentType: 'text/csv', body: 'username,nas\nalice,192.0.2.1\n' });
+  });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export active sessions', exact: true }).click();
+  expect(await readFile((await (await download).path())!, 'utf8')).toContain('alice,192.0.2.1');
+});
+
+test('submits the bandwidth preset once and keeps its NAS outcome unconfirmed', async ({ page }) => {
+  await setup(page, 'midnight');
+  const requests: unknown[] = [];
+  let release!: () => void;
+  await page.route('**/api/v1/radius/sessions/bandwidth', async (route) => {
+    requests.push(route.request().postDataJSON());
+    await new Promise<void>((resolve) => { release = resolve; });
+    await route.fulfill({ json: { status: 'queued', message: 'Request submitted' } });
+  });
+  const action = page.getByRole('button', { name: 'Request bandwidth preset for alice', exact: true }).first();
+  await action.click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toEqual({ username: 'alice', nas_ip: '192.0.2.1', max_down_kbps: 51200, max_up_kbps: 51200 });
+  await expect(action).toBeDisabled();
+  await action.dispatchEvent('click');
+  expect(requests).toHaveLength(1);
+  release();
+  await expect(page.getByText('Bandwidth change requested', { exact: true })).toBeVisible();
+  await expect(action).toBeEnabled();
 });

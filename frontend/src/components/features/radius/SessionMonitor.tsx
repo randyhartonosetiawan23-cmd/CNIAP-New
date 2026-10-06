@@ -31,6 +31,7 @@ import {
  Activity,
  Flash,
  Power,
+ Search,
 } from '@/lib/icons/carbon';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { ActiveSession } from '@/services/radius-api';
@@ -53,7 +54,7 @@ interface SessionMonitorProps {
 }
 
 export function SessionMonitor({
- title = "Active Orchestration",
+ title = 'Active sessions',
  compact = false,
  sessions,
  loading,
@@ -71,6 +72,7 @@ export function SessionMonitor({
  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
  const pending = useRef(new Set<string>());
  const [bulkPending, setBulkPending] = useState(false);
+ const [search, setSearch] = useState('');
  const hasError = error !== undefined && error !== null;
  const runAction = async (session: ActiveSession, action: () => Promise<unknown>) => {
   const key = sessionIdentity(session);
@@ -79,10 +81,7 @@ export function SessionMonitor({
   try { await action(); } finally { pending.current.delete(key); setPendingIds(new Set(pending.current)); }
  };
 
- const columns = useMemo((): Column<ActiveSession & { id: string }>[] => [
- {
-  header: 'Identity',
-  columns: [
+  const columns = useMemo((): Column<ActiveSession & { id: string }>[] => [
   {
    header: 'Username',
    accessorKey: 'username',
@@ -97,12 +96,7 @@ export function SessionMonitor({
     </div>
    </div>
    )
-  }
-  ]
- },
- {
-  header: 'Network Context',
-  columns: [
+   },
   {
    header: 'NAS gateway',
    cell: (s: ActiveSession) => (
@@ -122,12 +116,7 @@ export function SessionMonitor({
     </span>
    </div>
    )
-  }] : [])
-  ] as Column<ActiveSession & { id: string }>['columns']
- },
- {
-  header: 'Traffic telemetry',
-  columns: [
+   }] : []),
   {
    header: 'Traffic (Rx/Tx)',
    align: 'right',
@@ -143,15 +132,18 @@ export function SessionMonitor({
     </div>
    </div>
    )
-  }
-  ]
- }
+   },
  ], [compact, onInspect]);
 
  const mappedSessions = useMemo(() => sessions.map((session) => ({
   ...session,
   id: sessionIdentity(session),
- })), [sessions]);
+  })), [sessions]);
+  const filteredSessions = useMemo(() => {
+   const query = search.trim().toLowerCase();
+   return query ? mappedSessions.filter((session) => [session.username, session.nas_ip_address, session.framed_ip_address, session.acct_session_id, session.mac_address, session.hostname]
+    .some((value) => value?.toLowerCase().includes(query))) : mappedSessions;
+  }, [mappedSessions, search]);
 
  const selectedSessions = mappedSessions.filter((session) => selectedIds.includes(session.id));
  const handleSelectionChange = (items: (ActiveSession & { id: string })[]) => {
@@ -192,8 +184,8 @@ export function SessionMonitor({
     </button>
     </div>
    )}
-   <span>{sessions.length} loaded{activeSessionCount == null ? ' · total unavailable' : ` / ${activeSessionCount.toLocaleString()} active`}</span>
-   <span className="text-muted-foreground">Filters and selection apply to loaded rows</span>
+    <span title={activeSessionCount == null ? 'Global total unavailable' : `${activeSessionCount.toLocaleString()} global active sessions`}>{search.trim() ? `${filteredSessions.length} of ${sessions.length} loaded` : `${sessions.length} loaded`}</span>
+    <span className="text-muted-foreground">Accounting snapshot · local search and selection</span>
    </div>
   </div>
 
@@ -204,19 +196,24 @@ export function SessionMonitor({
    </div>
   )}
 
-  {(!hasError || mappedSessions.length > 0) && <DataTable
-   data={mappedSessions}
+   {(!hasError || mappedSessions.length > 0) && <div className="px-3 py-3"><div className="relative w-full sm:max-w-lg">
+    <Search size={14} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+    <input type="search" aria-label="Search loaded sessions" placeholder="Search username, NAS, IP, or session ID" value={search} onChange={(event) => setSearch(event.target.value)} className="h-9 w-full min-w-0 border border-border bg-surface-1 pl-9 pr-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+   </div></div>}
+   {(!hasError || mappedSessions.length > 0) && <DataTable
+    data={filteredSessions}
    columns={columns}
    loading={loading}
-   enableSearch
    clientSidePagination
-   enableRowSelection={canWrite && !hasError && !bulkPending}
+    enableRowSelection={canWrite && !hasError && !bulkPending}
+    selectionSize="sm"
+    selectionBoxClassName="h-3.5 w-3.5 border-border-strong bg-surface-1 shadow-none"
    _selectedRows={selectedSessions}
    onSelectionChange={canWrite ? handleSelectionChange : undefined}
    searchPlaceholder="Filter identity or context..."
    emptyIcon={<Activity className="h-5 w-5" />}
-   emptyTitle="No active sessions"
-   emptyDescription="RADIUS has not reported an active session yet."
+    emptyTitle={search.trim() ? 'No sessions match this search' : 'No active sessions'}
+    emptyDescription={search.trim() ? 'Search checks the loaded snapshot only. Clear it to show all loaded sessions.' : 'RADIUS has not reported an active session yet.'}
    density="compact"
    borderless
    rowClassName="group"

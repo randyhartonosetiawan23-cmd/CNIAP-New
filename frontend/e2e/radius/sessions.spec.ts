@@ -99,7 +99,7 @@ test.describe('RADIUS Session Center', () => {
 
      const header = document.querySelector('[data-ui-contract="page-header"]');
      const title = header?.querySelector('h1') ?? null;
-     const subtitle = title?.parentElement?.querySelector('p, span') ?? null;
+     const subtitle = title?.nextElementSibling?.querySelector('p, span') ?? title?.nextElementSibling ?? null;
      const metric = document.querySelector('[data-testid="metric-card"]') ?? document.querySelector('main .grid > div');
      const metricValue = metric?.querySelector('[class*="tabular-nums"]') ?? null;
      const firstHeaderButton = header?.querySelector('button') ?? null;

@@ -15,11 +15,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import { getAccountingRecords, getAuthLogs, reconcileStaleSessions, type AccountingRecord, type PostAuthLog } from '@/services/radius-api';
-import { getHotspotDevices, updateHotspotDevice, deleteHotspotDevice } from '@/services/hotspot-api';
+import { getHotspotDevices, updateHotspotDevice } from '@/services/hotspot-api';
 import exportService from '@/services/export-api';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { ConnectionTwoWay, Time, Identification, Laptop, TrashCan, Search } from '@/lib/icons/carbon';
+import { ConnectionTwoWay, Time, Identification, Laptop, Search, Renew, Download, Upload, UserMultiple } from '@/lib/icons/carbon';
 
 type MainTab = 'active' | 'history' | 'auth' | 'audit' | 'devices';
 type ReplyFilter = 'accept' | 'reject' | 'challenge' | '';
@@ -77,7 +77,7 @@ export default function SessionsPage() {
 
   const mainTabs: { id: MainTab; label: string; icon: React.ReactNode }[] = [
     ...(canRadiusRead ? [
-      { id: 'active' as const, label: `Active sessions (${active.countsAvailable ? active.counts.active_sessions : '—'})`, icon: <ConnectionTwoWay size={14} /> },
+      { id: 'active' as const, label: 'Active sessions', icon: <ConnectionTwoWay size={14} /> },
       { id: 'history' as const, label: 'Session history', icon: <Time size={14} /> },
       { id: 'auth' as const, label: 'Authentication logs', icon: <Identification size={14} /> },
     ] : []),
@@ -127,27 +127,22 @@ export default function SessionsPage() {
     confirmAction({ title: 'Reconcile stale accounting records?',
       message: 'Close open accounting records with no update for more than 60 minutes. This updates the accounting ledger; it does not send a disconnect request or confirm that the NAS client disconnected.',
       type: 'warning', confirmLabel: 'Reconcile', onConfirm: async () => {
-        try { const result = await reconcileStaleSessions(60); showSuccess('Accounting reconciled', `${result.data.count} stale records closed.`);
+        try { const result = await reconcileStaleSessions(60); showSuccess('Accounting reconciled', `${result.count} stale records closed.`);
           await Promise.all([active.refresh(), queryClient.invalidateQueries({ queryKey: ['radius', 'accounting'] })]);
         } catch (error) { showError('Reconciliation failed', error instanceof Error ? error.message : 'Could not reconcile accounting records.'); }
       } });
   };
 
-  const mutateDevice = useCallback(async (device: SessionDevice, remove = false) => {
+  const mutateDevice = useCallback(async (device: SessionDevice) => {
     if (!canDeviceWrite || hardware.error || deviceInFlight.current.has(device.id)) return;
     deviceInFlight.current.add(device.id); setPendingDevices(new Set(deviceInFlight.current));
     try {
-      if (remove) await deleteHotspotDevice(device.id); else await updateHotspotDevice(device.id, { is_blocked: !device.is_blocked });
-      showSuccess(remove ? 'Device removed' : 'Authorization updated', device.mac_address);
+      await updateHotspotDevice(device.id, { is_blocked: !device.is_blocked });
+      showSuccess('Authorization updated', `${device.mac_address}: ${device.is_blocked ? 'MAC access allowed' : 'MAC access blocked and auto-login revoked'}.`);
       await queryClient.invalidateQueries({ queryKey: ['hotspot', 'devices'] });
     } catch (error) { showError('Device update failed', error instanceof Error ? error.message : 'Could not update the device record.'); }
     finally { deviceInFlight.current.delete(device.id); setPendingDevices(new Set(deviceInFlight.current)); }
   }, [canDeviceWrite, hardware.error, queryClient, showSuccess, showError]);
-  const removeDevice = useCallback((device: SessionDevice) => {
-    if (!canDeviceWrite || hardware.error || deviceInFlight.current.has(device.id)) return;
-    confirmAction({ title: 'Remove device from registry?', message: `Block ${device.mac_address} and clean up its RADIUS authorization record. This is not a live-session disconnect confirmation.`,
-      type: 'danger', confirmLabel: 'Remove device', onConfirm: () => mutateDevice(device, true) });
-  }, [canDeviceWrite, hardware.error, confirmAction, mutateDevice]);
 
   const loadedRows = currentMainTab === 'active' ? active.sessions.length : currentMainTab === 'history' ? accRecords.length : currentMainTab === 'auth' ? authRecords.length : currentMainTab === 'devices' ? devices.length : auditSnapshot.records.length;
   const canExport = mainTabs.length > 0 && !viewError && !filterPending && !metricsLoading && !isRefreshing && loadedRows > 0;
@@ -185,35 +180,38 @@ export default function SessionsPage() {
     { header: 'Vendor / OS', cell: (row) => <div className="text-[11px] text-foreground-secondary">{row.vendor || 'Not recorded'}<p className="text-[10px] text-muted-foreground">{row.os?.family || 'OS not recorded'}</p></div> },
     { header: 'Identity', cell: (row) => <span className="text-[11px] text-foreground-secondary">{row.identity_username || 'Not bound'}</span> },
     { header: 'Authorization', cell: (row) => <span className={`text-[11px] font-semibold ${row.is_blocked ? 'text-rose-400' : 'text-foreground-secondary'}`}>{row.is_blocked ? 'Blocked' : 'Allowed'}</span> },
-    { header: 'Last seen', cell: (row) => <div className="text-[10px] text-foreground-secondary">{sessionTimestamp(row.last_seen)}<p className="font-mono text-muted-foreground">NAS: {row.last_nas_ip || 'Not recorded'}</p></div> },
-    { header: 'Actions', cell: (row) => canDeviceWrite ? <div className="flex items-center gap-1"><Button type="button" variant="outline" size="sm" disabled={!!hardware.error || pendingDevices.has(row.id)} onClick={() => void mutateDevice(row)}>{pendingDevices.has(row.id) ? 'Saving...' : row.is_blocked ? 'Allow access' : 'Block MAC'}</Button><Button type="button" variant="ghost" size="sm" disabled={!!hardware.error || pendingDevices.has(row.id)} aria-label={`Remove device ${row.mac_address}`} onClick={() => removeDevice(row)}><TrashCan size={13} /></Button></div> : <span className="text-[10px] text-muted-foreground">Read only</span> },
-  ], [canDeviceWrite, hardware.dataUpdatedAt, hardware.error, pendingDevices, mutateDevice, removeDevice]);
+    { header: 'Last seen', cell: (row) => <div className="text-[10px] text-foreground-secondary">{sessionTimestamp(row.last_seen)}<p className="font-mono text-muted-foreground">Last IP: {row.last_nas_ip || 'Not recorded'}</p></div> },
+    { header: 'Actions', cell: (row) => canDeviceWrite ? <Button type="button" variant="outline" size="sm" title={row.is_blocked ? 'Restore MAC authorization and auto-login' : 'Block MAC authorization and revoke auto-login; the registry record remains'} disabled={!!hardware.error || pendingDevices.has(row.id)} onClick={() => void mutateDevice(row)}>{pendingDevices.has(row.id) ? 'Saving...' : row.is_blocked ? 'Allow access' : 'Block MAC'}</Button> : <span className="text-[10px] text-muted-foreground">Read only</span> },
+  ], [canDeviceWrite, hardware.dataUpdatedAt, hardware.error, pendingDevices, mutateDevice]);
 
   const accepted = authRecords.filter((row) => authOutcome(row) === 'Accepted').length;
   const rejected = authRecords.filter((row) => authOutcome(row) === 'Rejected').length;
   const sessions = active.sessions;
-  const metric = (id: string, title: string, value: string | number, description: string, color: SessionMetric['color'] = 'neutral'): SessionMetric => ({ id, title, value, description, color, icon: <Identification size={16} /> });
+  const metric = (id: string, title: string, value: string | number, description: string, color: SessionMetric['color'] = 'neutral'): SessionMetric => {
+    const Icon = id === 'download' ? Download : id === 'upload' ? Upload : id === 'active' ? ConnectionTwoWay : id === 'users' ? UserMultiple : id === 'duration' ? Time : currentMainTab === 'devices' ? Laptop : Identification;
+    return { id, title, value, description, color, icon: <Icon size={16} /> };
+  };
   const noSnapshot = !viewUpdatedAt;
   const sessionMetrics: SessionMetric[] = currentMainTab === 'active' ? [
     metric('active', 'Active sessions', active.countsAvailable ? active.counts.active_sessions : 'No data', 'Global accounting count', active.countsAvailable ? 'success' : 'neutral'),
     metric('users', 'Unique users today', active.countsAvailable ? active.counts.unique_users_today : 'No data', 'Global 24h identity count'),
-    metric('download', 'Loaded download', active.sessionsAvailable ? sessionBytes(recordedTotal(sessions, 'acct_output_octets')) : 'No data', 'Known output counters on loaded rows', 'success'),
-    metric('upload', 'Loaded upload', active.sessionsAvailable ? sessionBytes(recordedTotal(sessions, 'acct_input_octets')) : 'No data', 'Known input counters on loaded rows', 'info'),
+    metric('download', 'Loaded download', active.sessionsAvailable ? sessionBytes(recordedTotal(sessions, 'acct_output_octets')) : 'No data', 'Loaded counters', 'success'),
+    metric('upload', 'Loaded upload', active.sessionsAvailable ? sessionBytes(recordedTotal(sessions, 'acct_input_octets')) : 'No data', 'Loaded counters', 'info'),
   ] : currentMainTab === 'history' ? [
-    metric('total', 'Matching records', noSnapshot ? 'No data' : accTotal.toLocaleString(), 'Server total for the current filters'),
-    metric('download', 'Page download', noSnapshot ? 'No data' : sessionBytes(recordedTotal(accRecords, 'acctoutputoctets')), 'Known counters on this accounting page', 'success'),
-    metric('upload', 'Page upload', noSnapshot ? 'No data' : sessionBytes(recordedTotal(accRecords, 'acctinputoctets')), 'Known counters on this accounting page', 'info'),
-    metric('duration', 'Page session time', noSnapshot ? 'No data' : sessionDuration(recordedTotal(accRecords, 'acctsessiontime')), 'Known recorded durations on this page'),
+    metric('total', 'Matching records', noSnapshot ? 'No data' : accTotal.toLocaleString(), 'Server-filtered total'),
+    metric('download', 'Page download', noSnapshot ? 'No data' : sessionBytes(recordedTotal(accRecords, 'acctoutputoctets')), 'Recorded counters', 'success'),
+    metric('upload', 'Page upload', noSnapshot ? 'No data' : sessionBytes(recordedTotal(accRecords, 'acctinputoctets')), 'Recorded counters', 'info'),
+    metric('duration', 'Page session time', noSnapshot ? 'No data' : sessionDuration(recordedTotal(accRecords, 'acctsessiontime')), 'Recorded durations'),
   ] : currentMainTab === 'auth' ? [
-    metric('total', 'Matching attempts', noSnapshot ? 'No data' : authTotal.toLocaleString(), 'Server total for the current filters'),
-    metric('accept', 'Page accepts', noSnapshot ? 'No data' : accepted, 'Current loaded authentication page', 'success'),
-    metric('reject', 'Page rejects', noSnapshot ? 'No data' : rejected, 'Challenges/unknown replies excluded', 'danger'),
-    metric('rate', 'Page rejection rate', accepted + rejected ? `${Math.round(rejected / (accepted + rejected) * 100)}%` : 'No decisions', 'Accept/reject decisions on this page'),
+    metric('total', 'Matching attempts', noSnapshot ? 'No data' : authTotal.toLocaleString(), 'Server-filtered total'),
+    metric('accept', 'Page accepts', noSnapshot ? 'No data' : accepted, 'Loaded page', 'success'),
+    metric('reject', 'Page rejects', noSnapshot ? 'No data' : rejected, 'Reject decisions only', 'danger'),
+    metric('rate', 'Page rejection rate', accepted + rejected ? `${Math.round(rejected / (accepted + rejected) * 100)}%` : 'No decisions', 'Accept/reject decisions'),
   ] : [
-    metric('total', 'Matching devices', noSnapshot ? 'No data' : devicesTotal.toLocaleString(), 'Server total for the current search'),
-    metric('blocked', 'Page blocked', noSnapshot ? 'No data' : devices.filter((row) => row.is_blocked).length, 'Loaded authorization records', 'danger'),
-    metric('randomized', 'Page randomized MACs', noSnapshot ? 'No data' : devices.filter((row) => row.is_randomized).length, 'Loaded hardware classifications'),
-    metric('unknown', 'Page unknown types', noSnapshot ? 'No data' : devices.filter((row) => deviceType(row.device_type) === 'unknown').length, 'Unsupported classifications stay neutral'),
+    metric('total', 'Matching devices', noSnapshot ? 'No data' : devicesTotal.toLocaleString(), 'Server-filtered total'),
+    metric('blocked', 'Page blocked', noSnapshot ? 'No data' : devices.filter((row) => row.is_blocked).length, 'Loaded page', 'danger'),
+    metric('randomized', 'Randomized MACs', noSnapshot ? 'No data' : devices.filter((row) => row.is_randomized).length, 'Loaded classifications'),
+    metric('unknown', 'Unknown types', noSnapshot ? 'No data' : devices.filter((row) => deviceType(row.device_type) === 'unknown').length, 'Loaded classifications'),
   ];
   const controlClass = 'h-9 min-w-0 border border-border bg-surface-1 px-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   const logParams = currentMainTab === 'history' ? accParams : authParams;
@@ -228,30 +226,30 @@ export default function SessionsPage() {
       exportLabel={currentMainTab === 'active' ? 'Export active sessions' : 'Export loaded records'}
       exportDescription={currentMainTab === 'active' ? 'Server CSV export, up to 10,000 active records; local table search does not limit it' : 'Export only the current loaded page or audit window'}
       lastSyncTime={viewUpdatedAt ? new Date(viewUpdatedAt) : undefined} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined}
-      showActiveCount={canRadiusRead} dataState={dataState} scopeLabel={VIEW_LABELS[currentMainTab]} showCleanup={currentMainTab === 'active' && canRadiusWrite && canRadiusRead} />
+      showActiveCount={false} dataState={dataState} scopeLabel={VIEW_LABELS[currentMainTab]} showCleanup={currentMainTab === 'active' && canRadiusWrite && canRadiusRead} />
     <div role="region" aria-label="Session and audit workspace" className="flex flex-1 flex-col bg-surface-0">
-      {mainTabs.length > 0 && currentMainTab !== 'audit' && <section className="border-b border-border"><SessionObservabilityGrid loading={metricsLoading || filterPending} metrics={sessionMetrics} /></section>}
-      <div data-ui-contract="session-control-strip" className="flex flex-col bg-surface-0">
-        <NasTabBar tabs={mainTabs} activeTab={currentMainTab} onChange={(value) => setMainTab(value as MainTab)} label="Session views" idPrefix="session" disabled={isExporting} />
-        {mainTabs.length > 0 && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
-          <label className="flex min-w-0 flex-1 basis-52 flex-col gap-1 text-[10px] text-muted-foreground"><span>{currentMainTab === 'devices' ? 'Device search' : 'Exact username'}</span>
-            <div className="relative"><Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" className={`${controlClass} w-full pl-8`} aria-label={currentMainTab === 'devices' ? 'Search hotspot devices' : 'Search session logs by username'} placeholder={currentMainTab === 'devices' ? 'Hostname, MAC, or identity' : 'Username'} value={currentMainTab === 'devices' ? deviceParams.q : logParams.username} onChange={(event) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, q: event.target.value, offset: 0 })) : changeLogFilter('username', event.target.value)} /></div>
+      {mainTabs.length > 0 && currentMainTab !== 'audit' && <section className="order-2 border-b border-border sm:order-1"><SessionObservabilityGrid loading={metricsLoading || filterPending} metrics={sessionMetrics} /></section>}
+      <div data-ui-contract="session-control-strip" className="contents">
+        <div className="order-1 sm:order-2"><NasTabBar tabs={mainTabs} activeTab={currentMainTab} onChange={(value) => setMainTab(value as MainTab)} label="Session views" idPrefix="session" disabled={isExporting} /></div>
+        {mainTabs.length > 0 && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div className="order-3 flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
+          <label className={`flex min-w-0 flex-1 flex-col gap-1 text-[10px] text-muted-foreground ${currentMainTab === 'devices' ? 'basis-40' : 'basis-full sm:basis-52'}`}><span>{currentMainTab === 'devices' ? 'Device search' : 'Exact username'}</span>
+            <div className="relative"><Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" className={`${controlClass} w-full pl-8`} aria-label={currentMainTab === 'devices' ? 'Search hotspot devices' : 'Search session logs by username'} placeholder={currentMainTab === 'devices' ? 'Name, MAC, or identity' : 'Username'} value={currentMainTab === 'devices' ? deviceParams.q : logParams.username} onChange={(event) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, q: event.target.value, offset: 0 })) : changeLogFilter('username', event.target.value)} /></div>
           </label>
           {currentMainTab === 'history' && <label className="flex min-w-0 basis-40 flex-col gap-1 text-[10px] text-muted-foreground">NAS IP address<input type="text" aria-label="Filter session logs by NAS" className={controlClass} placeholder="NAS IP address" value={accParams.nas_ip} onChange={(event) => changeLogFilter('nas_ip', event.target.value)} /></label>}
-          {currentMainTab === 'auth' && <select aria-label="Filter authentication result" className={controlClass} value={authParams.reply} onChange={(event) => setAuthParams((previous) => ({ ...previous, reply: event.target.value as ReplyFilter, offset: 0 }))}><option value="">All outcomes</option><option value="accept">Access-Accept (exact)</option><option value="reject">Access-Reject (exact)</option><option value="challenge">Access-Challenge (exact)</option></select>}
-          <select aria-label="Records per page" className={controlClass} value={currentMainTab === 'devices' ? deviceParams.limit : logParams.limit} onChange={(event) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, limit: Number(event.target.value), offset: 0 })) : changeLogFilter('limit', Number(event.target.value))}>{[25, 50, 100].map((value) => <option key={value} value={value}>{value} / page</option>)}</select>
-          <Button type="button" size="sm" variant="outline" onClick={() => { if (currentMainTab === 'history') setAccParams(INITIAL_LOG_PARAMS); else if (currentMainTab === 'auth') setAuthParams({ ...INITIAL_LOG_PARAMS, reply: '' }); else setDeviceParams({ q: '', limit: 50, offset: 0 }); }}>Reset filters</Button>
+          {currentMainTab === 'auth' && <label className="flex min-w-0 flex-col gap-1 text-[10px] text-muted-foreground"><span>Reply (exact match)</span><select aria-label="Filter authentication result" className={`${controlClass} w-40`} value={authParams.reply} onChange={(event) => setAuthParams((previous) => ({ ...previous, reply: event.target.value as ReplyFilter, offset: 0 }))}><option value="">All outcomes</option><option value="accept">Access-Accept</option><option value="reject">Access-Reject</option><option value="challenge">Access-Challenge</option></select></label>}
+          <label className="flex min-w-0 flex-col gap-1 text-[10px] text-muted-foreground"><span>Page size</span><select aria-label="Records per page" className={controlClass} value={currentMainTab === 'devices' ? deviceParams.limit : logParams.limit} onChange={(event) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, limit: Number(event.target.value), offset: 0 })) : changeLogFilter('limit', Number(event.target.value))}>{[25, 50, 100].map((value) => <option key={value} value={value}>{value} / page</option>)}</select></label>
+          <Button type="button" size="sm" variant="outline" aria-label="Reset filters" title="Reset filters" className="h-9 w-9 px-0 sm:w-auto sm:px-3" onClick={() => { if (currentMainTab === 'history') setAccParams(INITIAL_LOG_PARAMS); else if (currentMainTab === 'auth') setAuthParams({ ...INITIAL_LOG_PARAMS, reply: '' }); else setDeviceParams({ q: '', limit: 50, offset: 0 }); }}><Renew size={14} /><span className="hidden sm:inline">Reset filters</span></Button>
         </div>}
       </div>
-      <div data-ui-contract="session-workspace" id={`session-panel-${currentMainTab}`} role="tabpanel" aria-labelledby={`session-tab-${currentMainTab}`} tabIndex={0} className="flex flex-1 flex-col bg-surface-0 focus-visible:outline-none">
+      <div data-ui-contract="session-workspace" id={`session-panel-${currentMainTab}`} role="tabpanel" aria-labelledby={`session-tab-${currentMainTab}`} tabIndex={0} className="order-4 flex flex-1 flex-col bg-surface-0 focus-visible:outline-none">
         {mainTabs.length === 0 ? <div role="alert" className="m-4 border border-border bg-surface-1 p-4 text-[11px] text-foreground-secondary">You do not have permission to view Session Center data.</div> : <>
-          <header className="space-y-1 border-b border-border px-4 py-3"><h2 className="text-sm font-semibold text-foreground">{VIEW_LABELS[currentMainTab]}</h2><p className="text-[11px] leading-relaxed text-muted-foreground">{VIEW_DESCRIPTIONS[currentMainTab]}</p></header>
+          {currentMainTab !== 'active' && currentMainTab !== 'audit' && <header className="space-y-1 border-b border-border px-4 py-3"><h2 className="text-sm font-semibold text-foreground">{VIEW_LABELS[currentMainTab]}</h2><p className="text-[11px] leading-relaxed text-muted-foreground">{VIEW_DESCRIPTIONS[currentMainTab]}</p></header>}
           {viewError && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary"><span>Unable to load {VIEW_LABELS[currentMainTab].toLowerCase()}. {loadedRows ? 'Showing the last successful snapshot.' : 'No verified snapshot is available.'}</span><Button type="button" size="sm" variant="outline" isLoading={isRefreshing} onClick={() => void handleRefresh()}>{currentMainTab === 'history' ? 'Retry session history' : currentMainTab === 'auth' ? 'Retry authentication logs' : 'Retry hotspot devices'}</Button></div>}
-          {currentMainTab === 'active' && <SessionMonitor title="Loaded session snapshot" sessions={sessions} loading={active.loading} error={active.sessionsError} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined} canWrite={canRadiusWrite} handleDisconnect={active.handleDisconnect} handleDisconnectMany={active.handleDisconnectMany} handleBoost={active.handleBoost} onInspect={(data) => setDetail({ kind: 'active', data, observedAt: active.lastUpdatedAt })} onRetry={active.refresh} />}
+          {currentMainTab === 'active' && <SessionMonitor title="Active sessions" sessions={sessions} loading={active.loading} error={active.sessionsError} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined} canWrite={canRadiusWrite} handleDisconnect={active.handleDisconnect} handleDisconnectMany={active.handleDisconnectMany} handleBoost={active.handleBoost} onInspect={(data) => setDetail({ kind: 'active', data, observedAt: active.lastUpdatedAt })} onRetry={active.refresh} />}
           {currentMainTab === 'audit' && <CoAAuditLog managedRefresh onSnapshotChange={setAuditSnapshot} />}
-          {(!viewError || loadedRows > 0) && currentMainTab === 'history' && <DataTable title="Accounting records" data={accRecords} columns={accountingColumns} loading={accounting.isLoading || filterPending} totalCount={accTotal} page={Math.floor(accParams.offset / accParams.limit) + 1} pageSize={accParams.limit} onPageChange={(page) => setAccParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No accounting records match these filters" />}
-          {(!viewError || loadedRows > 0) && currentMainTab === 'auth' && <DataTable title="Authentication events" data={authRecords} columns={authColumns} loading={authentication.isLoading || filterPending} totalCount={authTotal} page={Math.floor(authParams.offset / authParams.limit) + 1} pageSize={authParams.limit} onPageChange={(page) => setAuthParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No authentication events match these filters" />}
-          {(!viewError || loadedRows > 0) && currentMainTab === 'devices' && <DataTable title="Device authorization registry" data={devices} columns={deviceColumns} loading={hardware.isLoading || filterPending} totalCount={devicesTotal} page={Math.floor(deviceParams.offset / deviceParams.limit) + 1} pageSize={deviceParams.limit} onPageChange={(page) => setDeviceParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No devices match this search" />}
+          {(!viewError || loadedRows > 0) && currentMainTab === 'history' && <DataTable data={accRecords} columns={accountingColumns} loading={accounting.isLoading || filterPending} totalCount={accTotal} page={Math.floor(accParams.offset / accParams.limit) + 1} pageSize={accParams.limit} onPageChange={(page) => setAccParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No accounting records match these filters" />}
+          {(!viewError || loadedRows > 0) && currentMainTab === 'auth' && <DataTable data={authRecords} columns={authColumns} loading={authentication.isLoading || filterPending} totalCount={authTotal} page={Math.floor(authParams.offset / authParams.limit) + 1} pageSize={authParams.limit} onPageChange={(page) => setAuthParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No authentication events match these filters" />}
+          {(!viewError || loadedRows > 0) && currentMainTab === 'devices' && <DataTable data={devices} columns={deviceColumns} loading={hardware.isLoading || filterPending} totalCount={devicesTotal} page={Math.floor(deviceParams.offset / deviceParams.limit) + 1} pageSize={deviceParams.limit} onPageChange={(page) => setDeviceParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No devices match this search" />}
         </>}
       </div>
     </div>

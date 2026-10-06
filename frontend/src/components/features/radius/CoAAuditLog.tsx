@@ -61,7 +61,7 @@ export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = fal
   const period = `${year === 'all' ? 'all years' : year} · ${month === 'all' ? 'all months' : new Date(2026, Number(month) - 1).toLocaleString(undefined, { month: 'long' })}`;
   return <div className="session-workspace flex flex-col bg-surface-0">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-      <div><h2 className="text-sm font-semibold text-foreground">CoA audit trail</h2><p className="mt-1 text-[10px] text-muted-foreground">Newest loaded requests · {period} · request delivery and NAS outcome are separate states</p></div>
+      <div><h2 className="text-sm font-semibold text-foreground">CoA actions audit</h2><p className="mt-1 text-[11px] text-muted-foreground">Newest loaded requests · {period} · delivery and NAS outcome tracked separately</p></div>
       {!managedRefresh && <Button type="button" size="sm" variant="outline" isLoading={isFetching} onClick={() => void refetch()}>Refresh CoA audit</Button>}
     </div>
     <div className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
@@ -85,14 +85,13 @@ export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = fal
         const failed = log.status === 'failed' || log.status === 'timeout';
         const tone = log.status === 'success' ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' : failed ? 'text-rose-400 border-rose-500/30 bg-rose-500/10' : 'text-amber-400 border-amber-500/30 bg-amber-500/10';
         return <article key={log.request_id || log.id} className="space-y-2 border border-border bg-surface-1 p-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => setDetail({ kind: 'coa', data: log, observedAt: dataUpdatedAt })} className="text-left text-[11px] font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{log.request_type?.replace(/_/g, ' ') || 'CoA request'}</button><span className={cn('border px-2 py-0.5 text-[10px] font-semibold', tone)}>{log.status || 'Unknown'}</span></div>
-            <time dateTime={log.created_at} className="font-mono text-[10px] tabular-nums text-muted-foreground">{sessionTimestamp(log.created_at)}</time>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2"><span className="text-[11px] font-semibold text-foreground">{log.request_type?.replace(/_/g, ' ') || 'CoA request'}</span><span className={cn('border px-2 py-0.5 text-[10px] font-semibold', tone)}>{log.status || 'Unknown'}</span></div>
+            <div className="flex flex-wrap items-center gap-3"><time dateTime={log.created_at} className="font-mono text-[10px] tabular-nums text-muted-foreground">{sessionTimestamp(log.created_at)}</time><Button type="button" size="sm" variant="outline" onClick={() => setDetail({ kind: 'coa', data: log, observedAt: dataUpdatedAt })}>View request detail</Button></div>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-foreground-secondary"><span>{log.username}</span><span className="font-mono">NAS: {log.nas_ip || 'Not recorded'}</span><span>Actor: {log.created_by || 'Not recorded'}</span></div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground"><span className="min-w-0 font-mono [overflow-wrap:anywhere]">{log.request_id || `Record #${log.id}`}</span><span>{typeof log.latency_ms === 'number' && Number.isFinite(log.latency_ms) ? `${log.latency_ms.toFixed(0)} ms latency` : 'Latency not recorded'}</span></div>
           {log.error_message && <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-rose-400 [overflow-wrap:anywhere]">{log.error_message}</p>}
-          <Button type="button" size="sm" variant="outline" onClick={() => setDetail({ kind: 'coa', data: log, observedAt: dataUpdatedAt })}>View request detail</Button>
         </article>;
       })}
     </div>}

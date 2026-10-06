@@ -90,8 +90,8 @@ export function SessionControlHeader({
   <ConnectionTwoWay size={16} className="text-muted-foreground" />
   </div>
   <div className="flex min-w-0 flex-col justify-center">
-  <h1 className="truncate text-[18px] font-semibold leading-tight tracking-tight text-foreground" title="RADIUS Session & Audit Center">
-  RADIUS Session &amp; Audit Center
+  <h1 aria-label="RADIUS Session & Audit Center" className="truncate text-[18px] font-semibold leading-tight tracking-tight text-foreground" title="RADIUS Session & Audit Center">
+  <span className="hidden sm:inline">RADIUS Session &amp; Audit Center</span><span className="sm:hidden">Session &amp; audit</span>
   </h1>
    <div className="mt-1 flex min-w-0 items-center gap-2 text-[10px] font-medium leading-none">
    <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", state === 'ready' ? "bg-emerald-500" : state === 'error' ? "bg-rose-500" : "bg-muted-foreground")} aria-hidden="true" />

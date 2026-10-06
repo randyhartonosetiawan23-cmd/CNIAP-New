@@ -38,8 +38,8 @@ describe("RADIUS session route visual contract", () => {
  it("keeps the empty live-session state compact and explicit", () => {
   expect(routeSource).toContain('data-ui-contract="session-workspace"');
   expect(monitorSource).toContain("minRows={0}");
-  expect(monitorSource).toContain('emptyTitle="No active sessions"');
-  expect(monitorSource).toContain('emptyDescription="RADIUS has not reported an active session yet."');
+   expect(monitorSource).toContain("'No active sessions'");
+   expect(monitorSource).toContain("'RADIUS has not reported an active session yet.'");
   expect(tableSource).toContain("py-16");
   expect(tableSource).not.toContain("py-24");
   expect(tableSource).not.toContain("zoom-in-95");

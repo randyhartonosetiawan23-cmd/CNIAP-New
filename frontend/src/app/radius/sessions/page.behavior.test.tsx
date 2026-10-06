@@ -7,6 +7,7 @@ import SessionsPage from './page';
 const mocks = vi.hoisted(() => ({
   permissions: new Set(['radius:read', 'radius:write', 'device:read', 'device:write', 'audit:read']),
   accounting: vi.fn(), auth: vi.fn(), devices: vi.fn(), confirm: vi.fn(),
+  reconcile: vi.fn(), success: vi.fn(), errorToast: vi.fn(),
   active: { sessions: [], counts: { active_sessions: 0, unique_users_today: 0 }, loading: false,
     error: null as Error | null, sessionsError: null as Error | null, countsAvailable: true,
     sessionsAvailable: true, isRefreshing: false, lastUpdatedAt: 1,
@@ -14,10 +15,10 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/hooks/useActiveSessions', () => ({ useActiveSessions: () => mocks.active }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ hasPermission: (permission: string) => mocks.permissions.has(permission), loading: false }) }));
-vi.mock('@/context/ToastContext', () => ({ useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn() }) }));
+vi.mock('@/context/ToastContext', () => ({ useToast: () => ({ showError: mocks.errorToast, showSuccess: mocks.success }) }));
 vi.mock('@/hooks/useConfirmAction', () => ({ useConfirmAction: () => ({ confirmAction: mocks.confirm }) }));
 vi.mock('@/services/radius-api', () => ({
-  getAccountingRecords: mocks.accounting, getAuthLogs: mocks.auth, reconcileStaleSessions: vi.fn(), getCoALogs: vi.fn().mockResolvedValue([]),
+  getAccountingRecords: mocks.accounting, getAuthLogs: mocks.auth, reconcileStaleSessions: mocks.reconcile, getCoALogs: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('@/services/hotspot-api', () => ({ getHotspotDevices: mocks.devices, updateHotspotDevice: vi.fn(), deleteHotspotDevice: vi.fn() }));
 vi.mock('@/services/export-api', () => ({ default: { exportSessions: vi.fn() } }));
@@ -41,6 +42,7 @@ describe('Session workspace data decisions', () => {
     mocks.auth.mockReset().mockResolvedValue({ items: [], total: 0 });
     mocks.devices.mockReset().mockResolvedValue({ items: [], total: 0 });
     mocks.active.error = null; mocks.active.sessionsError = null;
+    mocks.reconcile.mockResolvedValue({ count: 3 });
   });
 
   it('makes failed history retryable rather than implying an empty successful result', async () => {
@@ -85,5 +87,13 @@ describe('Session workspace data decisions', () => {
     const options = mocks.confirm.mock.calls[0][0];
     expect(options.message).not.toContain('terminate stale connections');
     expect(options.message).toMatch(/accounting records/i);
+  });
+  it('reports a successful normalized reconciliation response instead of a false failure', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Reconcile stale sessions' }));
+    await act(async () => { await mocks.confirm.mock.calls[0][0].onConfirm(); });
+    expect(mocks.success).toHaveBeenCalledWith('Accounting reconciled', '3 stale records closed.');
+    expect(mocks.errorToast).not.toHaveBeenCalled();
+    expect(mocks.active.refresh).toHaveBeenCalled();
   });
 });

@@ -569,9 +569,8 @@ export async function getCoALogs(params?: {
  * Trigger manual stale session cleanup
  */
 export async function reconcileStaleSessions(thresholdMinutes: number = 60) {
-    return apiFetch<{ message: string; data: { count: number } }>("/radius/quotas/reconcile-stale", {
+    return apiFetch<{ count: number }>(`/radius/quotas/reconcile-stale?threshold_minutes=${thresholdMinutes}`, {
         method: "POST",
-        body: JSON.stringify({ threshold_minutes: thresholdMinutes }),
     });
 }
 

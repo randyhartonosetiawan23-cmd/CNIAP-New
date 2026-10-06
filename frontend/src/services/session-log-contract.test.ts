@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getAccountingRecords, getAuthLogs } from './radius-api';
+import { getAccountingRecords, getAuthLogs, reconcileStaleSessions } from './radius-api';
 
 const api = vi.hoisted(() => ({ fetch: vi.fn().mockResolvedValue({ items: [], total: 0 }) }));
 vi.mock('@/lib/api-client', () => ({ apiFetch: api.fetch, apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }));
@@ -22,5 +22,12 @@ describe('Accounting record wire contract', () => {
     api.fetch.mockResolvedValueOnce({ items: [{ id: 42, username: 'legacy-user' }], total: 1 });
     const response = await getAccountingRecords();
     expect(response.items[0].id).toBe(42);
+  });
+});
+describe('Stale reconciliation wire contract', () => {
+  it('sends the threshold as the backend query parameter', async () => {
+    await reconcileStaleSessions(75);
+    const endpoint = api.fetch.mock.calls.at(-1)?.[0] as string;
+    expect(new URL(endpoint, 'http://isolated.test').searchParams.get('threshold_minutes')).toBe('75');
   });
 });
