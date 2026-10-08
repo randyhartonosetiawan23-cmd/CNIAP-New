@@ -455,3 +455,50 @@ test('keeps grouped record evidence and its footer visible and copies the exact 
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Accounting evidence' })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
 });
+
+test('places search before view controls at the same offset from KPIs as NAS', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setup(page, 'midnight');
+  const coordinates = (label: string) => page.getByRole('searchbox', { name: label, exact: true }).evaluate((search) => {
+    const toolbar = search.closest('[data-ui-contract="session-table-toolbar"]') || search.parentElement!.parentElement!;
+    const region = toolbar.closest('[role="region"]')!;
+    const origin = region.getBoundingClientRect();
+    const metrics = region.querySelector('section')?.getBoundingClientRect();
+    const input = search.getBoundingClientRect();
+    const table = region.querySelector('table')!.getBoundingClientRect();
+    return { x: input.x - origin.x, width: input.width, afterMetrics: toolbar.getBoundingClientRect().top - (metrics?.bottom || origin.top), tableAfterToolbar: table.y - toolbar.getBoundingClientRect().bottom };
+  });
+  await page.goto('/cniap/radius/nas/', { waitUntil: 'domcontentloaded' });
+  const reference = await coordinates('Search NAS devices');
+  await page.goto('/cniap/radius/sessions/', { waitUntil: 'domcontentloaded' });
+  for (const [name, label] of [['Active sessions', 'Search loaded sessions'], ['Session history', 'Search session logs by username'], ['Authentication logs', 'Search session logs by username'], ['CoA actions audit', 'Filter CoA audit by exact username']]) {
+    await page.getByRole('tab', { name, exact: true }).click();
+    const actual = await coordinates(label);
+    expect(actual.x).toBeCloseTo(reference.x, 0);
+    expect(actual.width).toBeCloseTo(reference.width, 0);
+    expect(actual.afterMetrics).toBeCloseTo(reference.afterMetrics, 0);
+    expect(actual.tableAfterToolbar).toBeCloseTo(reference.tableAfterToolbar, 0);
+    const search = (await page.getByRole('searchbox', { name: label, exact: true }).boundingBox())!;
+    const tab = (await page.getByRole('tab', { name, exact: true }).boundingBox())!;
+    expect(tab.y).toBeGreaterThan(search.y + search.height);
+  }
+});
+
+test('keeps unavailable-device search in the NAS title/search/action columns', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 1000 });
+  await setup(page, 'midnight');
+  const position = (label: string) => page.getByRole('searchbox', { name: label, exact: true }).evaluate((search) => {
+    const region = search.closest('[role="region"]')!.getBoundingClientRect();
+    const value = search.getBoundingClientRect();
+    return { x: value.x - region.x, width: value.width };
+  });
+  await page.goto('/cniap/radius/nas/', { waitUntil: 'domcontentloaded' });
+  const reference = await position('Search NAS devices');
+  await page.route('**/api/v1/hotspot/devices?*', (route) => route.fulfill({ status: 404, json: { detail: 'Not Found' } }));
+  await page.goto('/cniap/radius/sessions/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('tab', { name: 'Hotspot devices', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Device registry unavailable on this backend' })).toBeVisible();
+  const actual = await position('Search hotspot devices');
+  expect(actual.x).toBeCloseTo(reference.x, 0);
+  expect(actual.width).toBeCloseTo(reference.width, 0);
+});

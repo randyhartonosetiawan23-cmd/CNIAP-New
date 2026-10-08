@@ -30,9 +30,9 @@ export function SessionTableToolbar(props: SessionTableToolbarProps) {
   const searchInput = useRef<HTMLInputElement>(null);
   return <>
     <div data-ui-contract="session-table-toolbar" className="flex flex-col gap-3 border-b border-border bg-surface-0 px-4 py-3 lg:flex-row lg:items-center">
-      <div className="min-w-40 shrink-0">
-        <h2 className="text-sm font-semibold text-foreground">{props.title}</h2>
-        <p className="mt-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">{props.summary}</p>
+      <div className="min-w-40 shrink-0 lg:w-40 lg:max-w-40">
+        <h2 className="text-sm font-semibold text-foreground lg:truncate" title={props.title}>{props.title}</h2>
+        <p className="mt-0.5 font-mono text-[10px] tabular-nums text-muted-foreground lg:truncate" title={props.summary}>{props.summary}</p>
       </div>
       <div className="group relative w-full min-w-0 lg:max-w-2xl">
         <Search size={13} aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-foreground" />
@@ -46,7 +46,7 @@ export function SessionTableToolbar(props: SessionTableToolbarProps) {
       <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
         {props.actions}
         <Button ref={filterButton} type="button" size="sm" variant={props.filterOpen ? 'secondary' : 'outline'} disabled={props.disabled}
-          className="relative h-9 shrink-0 gap-1.5 px-3 text-[11px] text-muted-foreground" title="Advanced filters"
+          className={`relative h-9 shrink-0 gap-1.5 px-3 text-[11px] ${props.filterOpen ? 'text-foreground' : 'text-muted-foreground'}`} title="Advanced filters"
           aria-label={props.filterCount ? `Filter, ${props.filterCount} active` : 'Filter'} aria-expanded={props.filterOpen}
           onClick={() => props.onFilterOpen(!props.filterOpen)}>
           <Filter size={13} /><span>Filter</span>

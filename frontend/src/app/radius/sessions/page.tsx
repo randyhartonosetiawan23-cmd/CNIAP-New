@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SessionMonitor } from '@/components/features/radius/SessionMonitor';
 import { CoAAuditLog, type CoAAuditSnapshot } from '@/components/features/radius/CoAAuditLog';
@@ -9,7 +9,7 @@ import { SessionObservabilityGrid, type SessionMetric } from '@/components/featu
 import { SessionRecordDialog } from '@/components/features/radius/sessions/SessionRecordDialog';
 import { authOutcome, deviceType, deviceTypeLabels, downloadSessionCsv, recordedTotal, sessionBytes, sessionDuration, sessionTimestamp,
   type SessionDevice, type SessionRecord, type SessionDataState } from '@/components/features/radius/sessions/session-utils';
-import { NasTabBar } from '@/components/features/radius/nas/NasTabBar';
+import { SessionViewNavigation, SessionWorkspacePanel } from '@/components/features/radius/sessions/SessionViewNavigation';
 import { SessionFilterInput, SessionFilterSelect, SessionTableToolbar } from '@/components/features/radius/sessions/SessionTableToolbar';
 import { SessionGatewayCell, SessionIdentityCell, SessionStatusBadge, SessionTimeCell, SessionTransferCell } from '@/components/features/radius/sessions/SessionTableCells';
 import { sessionTableFooter } from '@/components/features/radius/sessions/SessionTableFooter';
@@ -92,6 +92,12 @@ export default function SessionsPage() {
     ...(canDeviceRead ? [{ id: 'devices' as const, label: 'Hotspot devices', icon: <Laptop size={14} /> }] : []),
   ];
   const currentMainTab = mainTabs.some((tab) => tab.id === mainTab) ? mainTab : mainTabs[0]?.id ?? 'active';
+  const restoreNavigationFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!restoreNavigationFocus.current) return;
+    document.getElementById(`session-tab-${currentMainTab}`)?.focus();
+    restoreNavigationFocus.current = false;
+  }, [currentMainTab]);
 
   const accounting = useQuery({
     queryKey: ['radius', 'accounting', accQueryParams],
@@ -282,6 +288,8 @@ export default function SessionsPage() {
   const toolbarSummary = deviceEndpointUnavailable ? 'Collection endpoint unavailable' : viewUpdatedAt ? `${loadedRows} visible · ${currentMainTab === 'devices' ? devices.length : loadedRows} loaded` : 'Snapshot unavailable';
   const filterRecovery = hasFilters ? <Button type="button" size="sm" onClick={resetViewFilters}>Clear filters</Button> : undefined;
   const emptyIcon = hasFilters ? <Filter size={28} className="text-border-strong" /> : <Identification size={28} className="text-border-strong" />;
+  const navigation = mainTabs.length ? <SessionViewNavigation tabs={mainTabs} activeTab={currentMainTab} disabled={isExporting}
+    onChange={(value) => { restoreNavigationFocus.current = true; setMainTab(value as MainTab); }} /> : null;
   return <div data-testid="radius-sessions-page" className="session-workspace flex min-h-screen flex-col gap-0 bg-surface-0 font-sans text-foreground-secondary">
     <SessionControlHeader onRefresh={() => void handleRefresh()} onCleanup={handleCleanup} onExport={() => void handleExport()}
       isRefreshing={isRefreshing || filterPending} isExporting={isExporting} canExport={canExport}
@@ -290,13 +298,14 @@ export default function SessionsPage() {
       lastSyncTime={viewUpdatedAt ? new Date(viewUpdatedAt) : undefined} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined}
       showActiveCount={false} dataState={dataState} scopeLabel={VIEW_LABELS[currentMainTab]} showCleanup={currentMainTab === 'active' && canRadiusWrite && canRadiusRead} />
     <div role="region" aria-label="Session and audit workspace" className="flex flex-1 flex-col bg-surface-0">
-      {mainTabs.length > 0 && !(currentMainTab === 'devices' && deviceEndpointUnavailable) && <section className="order-2 border-b border-border sm:order-1"><SessionObservabilityGrid loading={metricsLoading || filterPending} metrics={sessionMetrics} /></section>}
-      <div data-ui-contract="session-control-strip" className="contents">
-        <div className="order-1 sm:order-2"><NasTabBar tabs={mainTabs} activeTab={currentMainTab} onChange={(value) => setMainTab(value as MainTab)} label="Session views" idPrefix="session" disabled={isExporting} /></div>
-      </div>
-      <div data-ui-contract="session-workspace" id={`session-panel-${currentMainTab}`} role="tabpanel" aria-labelledby={`session-tab-${currentMainTab}`} tabIndex={0} className="order-4 flex flex-1 flex-col bg-surface-0 focus-visible:outline-none">
+      {mainTabs.length > 0 && !(currentMainTab === 'devices' && deviceEndpointUnavailable) && <section className="border-b border-border bg-surface-0"><SessionObservabilityGrid loading={metricsLoading || filterPending} metrics={sessionMetrics} /></section>}
+      <div data-ui-contract="session-control-strip" className="flex flex-1 flex-col bg-surface-0">
         {mainTabs.length === 0 ? <div role="alert" className="m-4 border border-border bg-surface-1 p-4 text-[11px] text-foreground-secondary">You do not have permission to view Session Center data.</div> : <>
-          {currentMainTab !== 'active' && currentMainTab !== 'audit' && <SessionTableToolbar title={VIEW_LABELS[currentMainTab]} summary={toolbarSummary}
+          {currentMainTab === 'active' && <SessionMonitor title="Active sessions" sessions={sessions} loading={active.loading} error={active.sessionsError} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined} canWrite={canRadiusWrite} handleDisconnect={active.handleDisconnect} handleDisconnectMany={active.handleDisconnectMany} handleBoost={active.handleBoost} onInspect={(data) => setDetail({ kind: 'active', data, observedAt: active.lastUpdatedAt })} onRetry={active.refresh}
+            navigation={navigation} panelId="session-panel-active" panelLabelId="session-tab-active" />}
+          {currentMainTab === 'audit' && <CoAAuditLog managedRefresh onSnapshotChange={setAuditSnapshot} navigation={navigation} panelId="session-panel-audit" panelLabelId="session-tab-audit" />}
+          {currentMainTab !== 'active' && currentMainTab !== 'audit' && <>
+          <SessionTableToolbar title={VIEW_LABELS[currentMainTab]} summary={toolbarSummary}
             search={searchValue} searchLabel={currentMainTab === 'devices' ? 'Search hotspot devices' : 'Search session logs by username'} placeholder={currentMainTab === 'devices' ? 'Search device name, MAC, or identity...' : 'Exact username...'}
             onSearch={(value) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, q: value, offset: 0 })) : changeLogFilter('username', value)}
             filterCount={advancedCount} hasFilters={hasFilters} onReset={resetViewFilters} filterOpen={filterOpen} onFilterOpen={setFilterOpen} disabled={deviceEndpointUnavailable && currentMainTab === 'devices'}
@@ -309,13 +318,13 @@ export default function SessionsPage() {
               <SessionFilterSelect label="Authorization on loaded page" value={deviceAuthorization} onChange={setDeviceAuthorization} options={[{ value: 'all', label: 'All authorization states' }, { value: 'allowed', label: 'Allowed' }, { value: 'blocked', label: 'Blocked' }]} />
               <SessionFilterSelect label="Device classification on loaded page" value={deviceClassification} onChange={setDeviceClassification} options={[{ value: 'all', label: 'All device types' }, ...Object.entries(deviceTypeLabels).map(([value, label]) => ({ value, label }))]} />
             </>}
-          </SessionTableToolbar>}
+          </SessionTableToolbar>
+          {navigation}
+          <SessionWorkspacePanel id={`session-panel-${currentMainTab}`} labelId={`session-tab-${currentMainTab}`}>
           {deviceEndpointUnavailable && currentMainTab === 'devices' ? <div role="alert" className="space-y-2 border-b border-border bg-surface-1 px-4 py-5">
             <h3 className="text-sm font-semibold text-foreground">Device registry unavailable on this backend</h3>
             <p className="text-[11px] leading-relaxed text-muted-foreground">The deployed backend does not provide the device collection endpoint (HTTP 404). A backend release with device registry support is required before this view can load records.</p>
-          </div> : viewError && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary"><span>Unable to load {VIEW_LABELS[currentMainTab].toLowerCase()}. {loadedRows ? 'Showing the last successful snapshot.' : 'No verified snapshot is available.'}</span><Button type="button" size="sm" variant="outline" isLoading={isRefreshing} onClick={() => void handleRefresh()}>{currentMainTab === 'history' ? 'Retry session history' : currentMainTab === 'auth' ? 'Retry authentication logs' : 'Retry hotspot devices'}</Button></div>}
-          {currentMainTab === 'active' && <SessionMonitor title="Active sessions" sessions={sessions} loading={active.loading} error={active.sessionsError} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined} canWrite={canRadiusWrite} handleDisconnect={active.handleDisconnect} handleDisconnectMany={active.handleDisconnectMany} handleBoost={active.handleBoost} onInspect={(data) => setDetail({ kind: 'active', data, observedAt: active.lastUpdatedAt })} onRetry={active.refresh} />}
-          {currentMainTab === 'audit' && <CoAAuditLog managedRefresh onSnapshotChange={setAuditSnapshot} />}
+          </div> : !!viewError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary"><span>Unable to load {VIEW_LABELS[currentMainTab].toLowerCase()}. {loadedRows ? 'Showing the last successful snapshot.' : 'No verified snapshot is available.'}</span><Button type="button" size="sm" variant="outline" isLoading={isRefreshing} onClick={() => void handleRefresh()}>{currentMainTab === 'history' ? 'Retry session history' : currentMainTab === 'auth' ? 'Retry authentication logs' : 'Retry hotspot devices'}</Button></div>}
           {(!viewError || loadedRows > 0) && currentMainTab === 'history' && <DataTable data={accRecords} columns={accountingColumns} loading={accounting.isLoading || filterPending} totalCount={accTotal} page={Math.floor(accParams.offset / accParams.limit) + 1} pageSize={accParams.limit} onPageChange={changePage} minRows={0} borderless footerOutside emptyTitle="No accounting records match these filters"
             emptyIcon={emptyIcon} emptyAction={filterRecovery} emptyDescription="Adjust the exact username or NAS filter to view accounting records."
             footer={(table) => sessionTableFooter(table, { loaded: accRecords.length, total: accTotal, onPageChange: changePage, onPageSizeChange: changePageSize, sizes: [25, 50, 100], busy: isRefreshing || filterPending })} />}
@@ -325,6 +334,8 @@ export default function SessionsPage() {
           {(!viewError || loadedRows > 0) && currentMainTab === 'devices' && <DataTable data={visibleDevices} columns={deviceColumns} loading={hardware.isLoading || filterPending} totalCount={devicesTotal} page={Math.floor(deviceParams.offset / deviceParams.limit) + 1} pageSize={deviceParams.limit} onPageChange={changePage} minRows={0} borderless footerOutside emptyTitle="No devices match these filters"
             emptyIcon={emptyIcon} emptyAction={filterRecovery} emptyDescription="Adjust the search or loaded-page filters to view registered devices."
             footer={(table) => sessionTableFooter(table, { loaded: devices.length, total: devicesTotal, scope: 'devices', onPageChange: changePage, onPageSizeChange: changePageSize, sizes: [25, 50, 100], busy: isRefreshing || filterPending })} />}
+          </SessionWorkspacePanel>
+          </>}
         </>}
       </div>
     </div>

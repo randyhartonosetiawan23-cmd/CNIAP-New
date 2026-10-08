@@ -11,13 +11,14 @@ import { SessionRecordDialog } from './sessions/SessionRecordDialog';
 import { SessionFilterSelect, SessionTableToolbar } from './sessions/SessionTableToolbar';
 import { SessionGatewayCell, SessionIdentityCell, SessionStatusBadge } from './sessions/SessionTableCells';
 import { sessionTableFooter } from './sessions/SessionTableFooter';
+import { SessionWorkspacePanel } from './sessions/SessionViewNavigation';
 import { sessionTimestamp, type SessionRecord } from './sessions/session-utils';
 
 const EMPTY_LOGS: CoAAudit[] = [];
 export interface CoAAuditSnapshot { records: CoAAudit[]; fetching: boolean; error: unknown; updatedAt: number }
-interface CoAAuditLogProps { username?: string; nasIp?: string; limit?: number; managedRefresh?: boolean; onSnapshotChange?: (snapshot: CoAAuditSnapshot) => void }
+interface CoAAuditLogProps { username?: string; nasIp?: string; limit?: number; managedRefresh?: boolean; onSnapshotChange?: (snapshot: CoAAuditSnapshot) => void; navigation?: React.ReactNode; panelId?: string; panelLabelId?: string }
 
-export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = false, onSnapshotChange }: CoAAuditLogProps) {
+export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = false, onSnapshotChange, navigation, panelId, panelLabelId }: CoAAuditLogProps) {
   const { hasPermission, loading: authLoading } = useAuth();
   const canRead = hasPermission('audit:read');
   const currentYear = String(new Date().getFullYear());
@@ -70,6 +71,8 @@ export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = fal
       <SessionFilterSelect label="Audit month" value={month} onChange={(value) => { setMonth(value); setLoadedLimit(limit); }} options={[{ value: 'all', label: 'All months' }, ...Array.from({ length: 12 }, (_, index) => ({ value: String(index + 1), label: new Date(2026, index).toLocaleString(undefined, { month: 'long' }) }))]} />
       <SessionFilterSelect label="Status in loaded window" value={status} onChange={setStatus} options={['all', 'success', 'pending', 'sent', 'failed', 'timeout'].map((value) => ({ value, label: value === 'all' ? 'All recorded statuses' : value }))} />
     </SessionTableToolbar>
+    {navigation}
+    <SessionWorkspacePanel id={panelId} labelId={panelLabelId}>
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary">
       <span>Unable to load CoA audit records. {visibleLogs.length ? 'Showing the last successful loaded snapshot.' : 'No verified audit snapshot is available.'}</span>
       <Button type="button" size="sm" variant="outline" isLoading={isFetching} onClick={() => void refetch()}>Retry CoA audit</Button>
@@ -85,5 +88,6 @@ export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = fal
       {logs.length >= loadedLimit && loadedLimit < 1000 && <Button type="button" size="sm" variant="outline" disabled={isFetching} onClick={() => setLoadedLimit((value) => Math.min(1000, value + 100))}>Load more records</Button>}
     </div>
     <SessionRecordDialog record={detail} onClose={() => setDetail(null)} />
+    </SessionWorkspacePanel>
   </div>;
 }

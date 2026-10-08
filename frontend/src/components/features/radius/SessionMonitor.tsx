@@ -10,6 +10,7 @@ import { sessionIdentity } from './sessions/session-utils';
 import { SessionFilterSelect, SessionTableToolbar } from './sessions/SessionTableToolbar';
 import { SessionGatewayCell, SessionIdentityCell, SessionTimeCell, SessionTransferCell } from './sessions/SessionTableCells';
 import { sessionTableFooter } from './sessions/SessionTableFooter';
+import { SessionWorkspacePanel } from './sessions/SessionViewNavigation';
 
 interface SessionMonitorProps {
   title?: string;
@@ -24,10 +25,13 @@ interface SessionMonitorProps {
   handleBoost: (session: ActiveSession) => Promise<void>;
   onInspect?: (session: ActiveSession) => void;
   onRetry?: () => Promise<void>;
+  navigation?: React.ReactNode;
+  panelId?: string;
+  panelLabelId?: string;
 }
 
 export function SessionMonitor({ title = 'Active sessions', compact = false, sessions, loading, error, canWrite,
-  handleDisconnect, handleDisconnectMany, handleBoost, onInspect, onRetry }: SessionMonitorProps) {
+  handleDisconnect, handleDisconnectMany, handleBoost, onInspect, onRetry, navigation, panelId, panelLabelId }: SessionMonitorProps) {
   const { confirmAction } = useConfirmAction();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
@@ -80,6 +84,8 @@ export function SessionMonitor({ title = 'Active sessions', compact = false, ses
         { value: 'all', label: 'All recorded ages' }, { value: 'under-hour', label: 'Under 1 hour' }, { value: 'one-six-hours', label: '1 to 6 hours' }, { value: 'over-six-hours', label: '6 hours or more' }, { value: 'unknown', label: 'Duration not recorded' },
       ]} />
     </SessionTableToolbar>
+    {navigation}
+    <SessionWorkspacePanel id={panelId} labelId={panelLabelId}>
     {canWrite && selectedSessions.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-1 px-4 py-2.5">
       <span className="font-mono text-[11px] font-semibold text-foreground-secondary">{selectedSessions.length} selected</span>
       <div className="flex items-center gap-2">
@@ -110,5 +116,6 @@ export function SessionMonitor({ title = 'Active sessions', compact = false, ses
           className="rounded-none p-1.5 text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={`Terminate session for ${session.username}`} title="Terminate session"><Power size={14} /></button>
       </div> : undefined} />}
+    </SessionWorkspacePanel>
   </div>;
 }
