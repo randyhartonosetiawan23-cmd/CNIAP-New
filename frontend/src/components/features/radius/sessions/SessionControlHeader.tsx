@@ -106,20 +106,19 @@ export function SessionControlHeader({
   </div>
 
    <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5">
-  {showCleanup && (
   <Button
   type="button"
   variant="outline"
   size="sm"
-  onClick={onCleanup}
+  onClick={onRefresh}
+  isLoading={isRefreshing}
   className="h-9 w-9 px-0 text-[11px] sm:w-auto sm:px-4"
-  title="Reconcile stale sessions"
-  aria-label="Reconcile stale sessions"
+  title="Refresh session data"
+  aria-label="Refresh session data"
   >
-  <Security size={15} />
-  <span className="hidden md:inline">Reconcile</span>
+  <Renew size={15} />
+  <span className="hidden md:inline">Refresh</span>
   </Button>
-  )}
   <Button
   type="button"
   variant="outline"
@@ -134,19 +133,18 @@ export function SessionControlHeader({
   <Download size={15} />
   <span className="hidden md:inline">{isExporting ? 'Exporting...' : 'Export'}</span>
   </Button>
-  <Button
+  {showCleanup && <Button
   type="button"
   variant="outline"
   size="sm"
-  onClick={onRefresh}
-  isLoading={isRefreshing}
+  onClick={onCleanup}
   className="h-9 w-9 px-0 text-[11px] sm:w-auto sm:px-4"
-   title="Refresh session data"
-   aria-label="Refresh session data"
+  title="Reconcile stale sessions"
+  aria-label="Reconcile stale sessions"
   >
-  <Renew size={15} />
-   <span className="hidden md:inline">Refresh</span>
-  </Button>
+  <Security size={15} />
+  <span className="hidden md:inline">Reconcile</span>
+  </Button>}
    {showActiveCount && <div className="flex h-9 items-center border border-border bg-surface-1 px-2 sm:px-3" aria-label={activeSessionCount == null ? 'Active session count unavailable' : `${activeSessionCount} active sessions`}>
   <div className="flex flex-col items-end">
   <span className="text-[11px] font-semibold leading-none tabular-nums text-foreground-secondary">{activeSessionCount == null ? '—' : activeSessionCount.toLocaleString()}</span>

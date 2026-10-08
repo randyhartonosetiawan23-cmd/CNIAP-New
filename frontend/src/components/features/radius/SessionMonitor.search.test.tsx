@@ -18,7 +18,7 @@ describe('Loaded session context search', () => {
   it('distinguishes a local search miss from an empty accounting stream', () => {
     show();
     fireEvent.change(screen.getByPlaceholderText(/Filter identity|Search username/), { target: { value: 'missing-user' } });
-    expect(screen.getByText('No sessions match this search')).toBeInTheDocument();
+    expect(screen.getByText('No sessions match these filters')).toBeInTheDocument();
     expect(screen.queryByText('RADIUS has not reported an active session yet.')).toBeNull();
   });
 });

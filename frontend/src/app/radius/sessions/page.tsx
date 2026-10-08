@@ -10,6 +10,10 @@ import { SessionRecordDialog } from '@/components/features/radius/sessions/Sessi
 import { authOutcome, deviceType, deviceTypeLabels, downloadSessionCsv, recordedTotal, sessionBytes, sessionDuration, sessionTimestamp,
   type SessionDevice, type SessionRecord, type SessionDataState } from '@/components/features/radius/sessions/session-utils';
 import { NasTabBar } from '@/components/features/radius/nas/NasTabBar';
+import { SessionFilterInput, SessionFilterSelect, SessionTableToolbar } from '@/components/features/radius/sessions/SessionTableToolbar';
+import { SessionGatewayCell, SessionIdentityCell, SessionStatusBadge, SessionTimeCell, SessionTransferCell } from '@/components/features/radius/sessions/SessionTableCells';
+import { sessionTableFooter } from '@/components/features/radius/sessions/SessionTableFooter';
+import { ApiError } from '@/lib/api-client';
 import { useActiveSessions } from '@/hooks/useActiveSessions';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -19,7 +23,7 @@ import { getHotspotDevices, updateHotspotDevice } from '@/services/hotspot-api';
 import exportService from '@/services/export-api';
 import { Button } from '@/components/ui/Button';
 import { DataTable, type Column } from '@/components/ui/DataTable';
-import { ConnectionTwoWay, Time, Identification, Laptop, Search, Renew, Download, Upload, UserMultiple } from '@/lib/icons/carbon';
+import { ConnectionTwoWay, Time, Identification, Laptop, Download, Upload, UserMultiple, Filter } from '@/lib/icons/carbon';
 
 type MainTab = 'active' | 'history' | 'auth' | 'audit' | 'devices';
 type ReplyFilter = 'accept' | 'reject' | 'challenge' | '';
@@ -65,6 +69,9 @@ export default function SessionsPage() {
   const [accParams, setAccParams] = useState<LogParams>(INITIAL_LOG_PARAMS);
   const [authParams, setAuthParams] = useState<LogParams & { reply: ReplyFilter }>({ ...INITIAL_LOG_PARAMS, reply: '' });
   const [deviceParams, setDeviceParams] = useState({ q: '', limit: 50, offset: 0 });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [deviceAuthorization, setDeviceAuthorization] = useState('all');
+  const [deviceClassification, setDeviceClassification] = useState('all');
   const [detail, setDetail] = useState<SessionRecord | null>(null);
   const [auditSnapshot, setAuditSnapshot] = useState<CoAAuditSnapshot>({ records: [], fetching: false, error: null, updatedAt: 0 });
   const [isExporting, setIsExporting] = useState(false);
@@ -100,10 +107,13 @@ export default function SessionsPage() {
     queryKey: ['hotspot', 'devices', deviceQueryParams],
     queryFn: async ({ signal }) => checkedPage(await getHotspotDevices({ ...deviceQueryParams, signal }), 'Device service'),
     enabled: canDeviceRead && currentMainTab === 'devices',
+    retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
   const accRecords = accounting.data?.items ?? EMPTY_ACCOUNTING;
   const authRecords = authentication.data?.items ?? EMPTY_AUTH;
   const devices: SessionDevice[] = hardware.data?.items ?? EMPTY_DEVICES;
+  const deviceEndpointUnavailable = hardware.error instanceof ApiError && hardware.error.status === 404;
+  const visibleDevices = devices.filter((device) => (deviceAuthorization === 'all' || (deviceAuthorization === 'blocked' ? device.is_blocked : !device.is_blocked)) && (deviceClassification === 'all' || deviceType(device.device_type) === deviceClassification));
   const accTotal = accounting.data?.total ?? 0;
   const authTotal = authentication.data?.total ?? 0;
   const devicesTotal = hardware.data?.total ?? 0;
@@ -112,6 +122,34 @@ export default function SessionsPage() {
   const viewUpdatedAt = currentMainTab === 'active' ? active.lastUpdatedAt : currentMainTab === 'history' ? accounting.dataUpdatedAt : currentMainTab === 'auth' ? authentication.dataUpdatedAt : currentMainTab === 'devices' ? hardware.dataUpdatedAt : auditSnapshot.updatedAt;
   const metricsLoading = currentMainTab === 'active' ? active.loading : currentMainTab === 'history' ? accounting.isLoading : currentMainTab === 'auth' ? authentication.isLoading : currentMainTab === 'devices' ? hardware.isLoading : auditSnapshot.fetching;
   const isRefreshing = currentMainTab === 'active' ? active.isRefreshing : currentMainTab === 'history' ? accounting.isFetching : currentMainTab === 'auth' ? authentication.isFetching : currentMainTab === 'devices' ? hardware.isFetching : auditSnapshot.fetching;
+  useEffect(() => {
+    if (filterPending || isRefreshing || viewError) return;
+    const response = currentMainTab === 'history' ? accounting.data : currentMainTab === 'auth' ? authentication.data : currentMainTab === 'devices' ? hardware.data : undefined;
+    if (!response) return;
+    const params = currentMainTab === 'history' ? accQueryParams : currentMainTab === 'auth' ? authQueryParams : deviceQueryParams;
+    const offset = Math.max(0, Math.ceil(response.total / params.limit) - 1) * params.limit;
+    if (params.offset <= offset) return;
+    // The target page may have a fresh but now obsolete cached total. Mark only
+    // that page stale before changing the key so the recovered page is refetched.
+    let cancelled = false;
+    const recover = async () => {
+      if (currentMainTab === 'history') {
+        const next = { ...accQueryParams, offset };
+        await queryClient.invalidateQueries({ queryKey: ['radius', 'accounting', next], exact: true, refetchType: 'none' });
+        if (!cancelled) setAccParams((previous) => previous === accQueryParams ? next : previous);
+      } else if (currentMainTab === 'auth') {
+        const next = { ...authQueryParams, offset };
+        await queryClient.invalidateQueries({ queryKey: ['radius', 'authentication-logs', next], exact: true, refetchType: 'none' });
+        if (!cancelled) setAuthParams((previous) => previous === authQueryParams ? next : previous);
+      } else {
+        const next = { ...deviceQueryParams, offset };
+        await queryClient.invalidateQueries({ queryKey: ['hotspot', 'devices', next], exact: true, refetchType: 'none' });
+        if (!cancelled) setDeviceParams((previous) => previous === deviceQueryParams ? next : previous);
+      }
+    };
+    void recover();
+    return () => { cancelled = true; };
+  }, [currentMainTab, accounting.data, authentication.data, hardware.data, accQueryParams, authQueryParams, deviceQueryParams, queryClient, filterPending, isRefreshing, viewError]);
   const dataState: SessionDataState = viewError ? 'error' : metricsLoading || filterPending ? 'loading' : viewUpdatedAt ? 'ready' : 'idle';
 
   const handleRefresh = useCallback(async () => {
@@ -144,7 +182,7 @@ export default function SessionsPage() {
     finally { deviceInFlight.current.delete(device.id); setPendingDevices(new Set(deviceInFlight.current)); }
   }, [canDeviceWrite, hardware.error, queryClient, showSuccess, showError]);
 
-  const loadedRows = currentMainTab === 'active' ? active.sessions.length : currentMainTab === 'history' ? accRecords.length : currentMainTab === 'auth' ? authRecords.length : currentMainTab === 'devices' ? devices.length : auditSnapshot.records.length;
+  const loadedRows = currentMainTab === 'active' ? active.sessions.length : currentMainTab === 'history' ? accRecords.length : currentMainTab === 'auth' ? authRecords.length : currentMainTab === 'devices' ? visibleDevices.length : auditSnapshot.records.length;
   const canExport = mainTabs.length > 0 && !viewError && !filterPending && !metricsLoading && !isRefreshing && loadedRows > 0;
   const handleExport = async () => {
     if (!canExport || exportInFlight.current) return;
@@ -154,32 +192,31 @@ export default function SessionsPage() {
       else if (currentMainTab === 'history') downloadSessionCsv('radius-accounting-page.csv', ['Username', 'Session ID', 'NAS', 'Framed IP', 'Start', 'Stop', 'Duration seconds', 'Download bytes', 'Upload bytes', 'Termination cause'],
         accRecords.map((row) => [row.username, row.acctsessionid, row.nasipaddress, row.framedipaddress, row.acctstarttime, row.acctstoptime, row.acctsessiontime, row.acctoutputoctets, row.acctinputoctets, row.acctterminatecause]));
       else if (currentMainTab === 'auth') downloadSessionCsv('radius-authentication-page.csv', ['Username', 'Outcome', 'RADIUS category', 'Recorded reply', 'Timestamp'], authRecords.map((row) => [row.username, authOutcome(row), row.reply_category, row.reply, row.authdate]));
-      else if (currentMainTab === 'devices') downloadSessionCsv('hotspot-devices-page.csv', ['MAC', 'Hostname', 'Vendor', 'Identity', 'Authorization', 'Last seen'], devices.map((row) => [row.mac_address, row.hostname, row.vendor, row.identity_username, row.is_blocked ? 'Blocked' : 'Allowed', row.last_seen]));
+      else if (currentMainTab === 'devices') downloadSessionCsv('hotspot-devices-page.csv', ['MAC', 'Hostname', 'Vendor', 'Identity', 'Authorization', 'Last seen'], visibleDevices.map((row) => [row.mac_address, row.hostname, row.vendor, row.identity_username, row.is_blocked ? 'Blocked' : 'Allowed', row.last_seen]));
       else downloadSessionCsv('radius-coa-loaded.csv', ['Request ID', 'Type', 'Status', 'Username', 'NAS', 'Actor', 'Created', 'Updated', 'Latency ms', 'Engine error'], auditSnapshot.records.map((row) => [row.request_id, row.request_type, row.status, row.username, row.nas_ip, row.created_by, row.created_at, row.updated_at, row.latency_ms, row.error_message]));
-      showSuccess('Export complete', currentMainTab === 'active' ? 'Server active-session export downloaded (up to 10,000 records; local table search does not limit it).' : `${loadedRows} loaded records exported. Records outside this loaded page/window are not included.`);
+      showSuccess('Export complete', currentMainTab === 'active' ? 'Server active-session export downloaded (up to 10,000 records; local search and filters do not limit it).' : `${loadedRows} loaded records exported. Records outside this loaded page/window are not included.`);
     } catch (error) { showError('Export failed', error instanceof Error ? error.message : 'Could not generate the export.'); }
     finally { exportInFlight.current = false; setIsExporting(false); }
   };
 
   const accountingColumns = useMemo((): Column<AccountingRecord>[] => [
-    { header: 'Identity', cell: (row) => <div className="min-w-36"><button type="button" onClick={() => setDetail({ kind: 'history', data: row, observedAt: accounting.dataUpdatedAt })} className="text-left text-xs font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{row.username}</button><p className="font-mono text-[10px] text-muted-foreground">{row.framedipaddress || 'IP not recorded'}</p></div> },
-    { header: 'NAS', cell: (row) => <span className="font-mono text-[11px] text-foreground-secondary">{row.nasipaddress || 'Not recorded'}</span> },
-    { header: 'Session timing', cell: (row) => <div className="min-w-36 text-[10px] text-foreground-secondary"><p>{sessionTimestamp(row.acctstarttime)}</p><p className="text-muted-foreground">{row.acctstoptime ? sessionTimestamp(row.acctstoptime) : 'Open accounting record'}</p></div> },
-    { header: 'Duration', cell: (row) => <span className="font-mono text-[11px] tabular-nums text-foreground-secondary">{sessionDuration(row.acctsessiontime)}</span> },
-    { header: 'Transfer totals', align: 'right', cell: (row) => <div className="whitespace-nowrap font-mono text-[10px] tabular-nums"><p className="text-emerald-400">↓ {sessionBytes(row.acctoutputoctets)}</p><p className="text-sky-400">↑ {sessionBytes(row.acctinputoctets)}</p></div> },
+    { header: 'Identity', accessorKey: 'username', sortable: true, cell: (row) => <SessionIdentityCell name={row.username} address={row.framedipaddress} onInspect={() => setDetail({ kind: 'history', data: row, observedAt: accounting.dataUpdatedAt })} /> },
+    { header: 'NAS gateway', accessorKey: 'nasipaddress', sortable: true, cell: (row) => <SessionGatewayCell address={row.nasipaddress} sessionId={row.acctsessionid} /> },
+    { header: 'Session time', accessorKey: 'acctsessiontime', sortable: true, cell: (row) => <SessionTimeCell duration={row.acctsessiontime} start={row.acctstarttime} stop={row.acctstoptime} history /> },
+    { header: 'Transfer totals', align: 'right', cell: (row) => <SessionTransferCell download={row.acctoutputoctets} upload={row.acctinputoctets} /> },
     { header: 'Termination cause', cell: (row) => <span className="text-[11px] text-muted-foreground">{row.acctterminatecause || (row.acctstoptime ? 'Not recorded' : 'Not closed')}</span> },
   ], [accounting.dataUpdatedAt]);
   const authColumns = useMemo((): Column<PostAuthLog>[] => [
-    { header: 'Identity', cell: (row) => <button type="button" onClick={() => setDetail({ kind: 'auth', data: row, observedAt: authentication.dataUpdatedAt })} className="text-left text-xs font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{row.username}</button> },
-    { header: 'Outcome', cell: (row) => { const outcome = authOutcome(row); return <span className={`text-[11px] font-semibold ${outcome === 'Accepted' ? 'text-emerald-400' : outcome === 'Rejected' ? 'text-rose-400' : outcome === 'Challenge' ? 'text-amber-400' : 'text-muted-foreground'}`}>{outcome}</span>; } },
-    { header: 'Timestamp', cell: (row) => <span className="font-mono text-[10px] text-foreground-secondary">{sessionTimestamp(row.authdate)}</span> },
+    { header: 'Identity', accessorKey: 'username', sortable: true, cell: (row) => <SessionIdentityCell name={row.username} onInspect={() => setDetail({ kind: 'auth', data: row, observedAt: authentication.dataUpdatedAt })} /> },
+    { header: 'Outcome', cell: (row) => { const outcome = authOutcome(row); return <SessionStatusBadge label={outcome} tone={outcome === 'Accepted' ? 'success' : outcome === 'Rejected' ? 'danger' : outcome === 'Challenge' ? 'warning' : 'neutral'} />; } },
+    { header: 'Timestamp', accessorKey: 'authdate', sortable: true, cell: (row) => <span className="font-mono text-[11px] text-foreground-secondary">{sessionTimestamp(row.authdate)}</span> },
     { header: 'Recorded reply', cell: (row) => <span className="block max-w-96 truncate text-[11px] text-muted-foreground" title={row.reply}>{row.reply || 'No reply recorded'}</span> },
   ], [authentication.dataUpdatedAt]);
   const deviceColumns = useMemo((): Column<SessionDevice>[] => [
-    { header: 'Device', cell: (row) => <div className="min-w-40"><button type="button" onClick={() => setDetail({ kind: 'device', data: row, observedAt: hardware.dataUpdatedAt })} className="text-left text-xs font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{row.hostname || row.mac_address}</button><p className="font-mono text-[10px] text-muted-foreground">{row.mac_address}</p><p className="text-[10px] text-muted-foreground">{deviceTypeLabels[deviceType(row.device_type)]}{row.is_randomized ? ' · randomized MAC' : ''}</p></div> },
+    { header: 'Identity', accessorKey: 'hostname', sortable: true, cell: (row) => <div><SessionIdentityCell name={row.hostname || row.mac_address} address={row.mac_address} onInspect={() => setDetail({ kind: 'device', data: row, observedAt: hardware.dataUpdatedAt })} /><p className="text-[10px] text-muted-foreground">{deviceTypeLabels[deviceType(row.device_type)]}{row.is_randomized ? ' · randomized MAC' : ''}</p></div> },
     { header: 'Vendor / OS', cell: (row) => <div className="text-[11px] text-foreground-secondary">{row.vendor || 'Not recorded'}<p className="text-[10px] text-muted-foreground">{row.os?.family || 'OS not recorded'}</p></div> },
-    { header: 'Identity', cell: (row) => <span className="text-[11px] text-foreground-secondary">{row.identity_username || 'Not bound'}</span> },
-    { header: 'Authorization', cell: (row) => <span className={`text-[11px] font-semibold ${row.is_blocked ? 'text-rose-400' : 'text-foreground-secondary'}`}>{row.is_blocked ? 'Blocked' : 'Allowed'}</span> },
+    { header: 'Bound user', accessorKey: 'identity_username', sortable: true, cell: (row) => <span className="text-[12px] text-foreground-secondary">{row.identity_username || 'Not bound'}</span> },
+    { header: 'Authorization', cell: (row) => <SessionStatusBadge label={row.is_blocked ? 'Blocked' : 'Allowed'} tone={row.is_blocked ? 'danger' : 'success'} title="MAC authorization state; not a live connectivity signal" /> },
     { header: 'Last seen', cell: (row) => <div className="text-[10px] text-foreground-secondary">{sessionTimestamp(row.last_seen)}<p className="font-mono text-muted-foreground">Last IP: {row.last_nas_ip || 'Not recorded'}</p></div> },
     { header: 'Actions', cell: (row) => canDeviceWrite ? <Button type="button" variant="outline" size="sm" title={row.is_blocked ? 'Restore MAC authorization and auto-login' : 'Block MAC authorization and revoke auto-login; the registry record remains'} disabled={!!hardware.error || pendingDevices.has(row.id)} onClick={() => void mutateDevice(row)}>{pendingDevices.has(row.id) ? 'Saving...' : row.is_blocked ? 'Allow access' : 'Block MAC'}</Button> : <span className="text-[10px] text-muted-foreground">Read only</span> },
   ], [canDeviceWrite, hardware.dataUpdatedAt, hardware.error, pendingDevices, mutateDevice]);
@@ -189,7 +226,7 @@ export default function SessionsPage() {
   const sessions = active.sessions;
   const metric = (id: string, title: string, value: string | number, description: string, color: SessionMetric['color'] = 'neutral'): SessionMetric => {
     const Icon = id === 'download' ? Download : id === 'upload' ? Upload : id === 'active' ? ConnectionTwoWay : id === 'users' ? UserMultiple : id === 'duration' ? Time : currentMainTab === 'devices' ? Laptop : Identification;
-    return { id, title, value, description, color, icon: <Icon size={16} /> };
+    return { id, title, value, description, color: noSnapshot ? 'neutral' : color, icon: <Icon size={16} /> };
   };
   const noSnapshot = !viewUpdatedAt;
   const sessionMetrics: SessionMetric[] = currentMainTab === 'active' ? [
@@ -207,49 +244,87 @@ export default function SessionsPage() {
     metric('accept', 'Page accepts', noSnapshot ? 'No data' : accepted, 'Loaded page', 'success'),
     metric('reject', 'Page rejects', noSnapshot ? 'No data' : rejected, 'Reject decisions only', 'danger'),
     metric('rate', 'Page rejection rate', accepted + rejected ? `${Math.round(rejected / (accepted + rejected) * 100)}%` : 'No decisions', 'Accept/reject decisions'),
+  ] : currentMainTab === 'audit' ? [
+    metric('total', 'Loaded requests', noSnapshot ? 'No data' : auditSnapshot.records.length, 'Current audit window'),
+    metric('accept', 'Successful requests', noSnapshot ? 'No data' : auditSnapshot.records.filter((row) => row.status === 'success').length, 'Recorded NAS outcomes', 'success'),
+    metric('pending', 'Pending / sent', noSnapshot ? 'No data' : auditSnapshot.records.filter((row) => row.status === 'pending' || row.status === 'sent').length, 'Outcome not yet confirmed'),
+    metric('reject', 'Failed requests', noSnapshot ? 'No data' : auditSnapshot.records.filter((row) => row.status === 'failed' || row.status === 'timeout').length, 'Current audit window', 'danger'),
   ] : [
     metric('total', 'Matching devices', noSnapshot ? 'No data' : devicesTotal.toLocaleString(), 'Server-filtered total'),
     metric('blocked', 'Page blocked', noSnapshot ? 'No data' : devices.filter((row) => row.is_blocked).length, 'Loaded page', 'danger'),
     metric('randomized', 'Randomized MACs', noSnapshot ? 'No data' : devices.filter((row) => row.is_randomized).length, 'Loaded classifications'),
     metric('unknown', 'Unknown types', noSnapshot ? 'No data' : devices.filter((row) => deviceType(row.device_type) === 'unknown').length, 'Loaded classifications'),
   ];
-  const controlClass = 'h-9 min-w-0 border border-border bg-surface-1 px-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   const logParams = currentMainTab === 'history' ? accParams : authParams;
   const changeLogFilter = (key: keyof LogParams, value: string | number) => {
     if (currentMainTab === 'history') setAccParams((previous) => ({ ...previous, [key]: value, offset: 0 }));
     else setAuthParams((previous) => ({ ...previous, [key]: value, offset: 0 }));
   };
   const canInspect = detail?.kind === 'coa' ? canAuditRead : detail?.kind === 'device' ? canDeviceRead : canRadiusRead;
+  const advancedCount = currentMainTab === 'history' ? Number(!!accParams.nas_ip.trim()) : currentMainTab === 'auth' ? Number(!!authParams.reply) : Number(deviceAuthorization !== 'all') + Number(deviceClassification !== 'all');
+  const searchValue = currentMainTab === 'devices' ? deviceParams.q : logParams.username;
+  const hasFilters = advancedCount > 0 || !!searchValue.trim();
+  const resetViewFilters = () => {
+    if (currentMainTab === 'history') setAccParams(INITIAL_LOG_PARAMS);
+    else if (currentMainTab === 'auth') setAuthParams({ ...INITIAL_LOG_PARAMS, reply: '' });
+    else { setDeviceParams({ q: '', limit: 50, offset: 0 }); setDeviceAuthorization('all'); setDeviceClassification('all'); }
+  };
+  const changePage = (page: number) => {
+    if (currentMainTab === 'history') setAccParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }));
+    else if (currentMainTab === 'auth') setAuthParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }));
+    else setDeviceParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }));
+  };
+  const changePageSize = (limit: number) => {
+    if (currentMainTab === 'history') setAccParams((previous) => ({ ...previous, limit, offset: 0 }));
+    else if (currentMainTab === 'auth') setAuthParams((previous) => ({ ...previous, limit, offset: 0 }));
+    else setDeviceParams((previous) => ({ ...previous, limit, offset: 0 }));
+  };
+  const toolbarSummary = deviceEndpointUnavailable ? 'Collection endpoint unavailable' : viewUpdatedAt ? `${loadedRows} visible · ${currentMainTab === 'devices' ? devices.length : loadedRows} loaded` : 'Snapshot unavailable';
+  const filterRecovery = hasFilters ? <Button type="button" size="sm" onClick={resetViewFilters}>Clear filters</Button> : undefined;
+  const emptyIcon = hasFilters ? <Filter size={28} className="text-border-strong" /> : <Identification size={28} className="text-border-strong" />;
   return <div data-testid="radius-sessions-page" className="session-workspace flex min-h-screen flex-col gap-0 bg-surface-0 font-sans text-foreground-secondary">
     <SessionControlHeader onRefresh={() => void handleRefresh()} onCleanup={handleCleanup} onExport={() => void handleExport()}
       isRefreshing={isRefreshing || filterPending} isExporting={isExporting} canExport={canExport}
       exportLabel={currentMainTab === 'active' ? 'Export active sessions' : 'Export loaded records'}
-      exportDescription={currentMainTab === 'active' ? 'Server CSV export, up to 10,000 active records; local table search does not limit it' : 'Export only the current loaded page or audit window'}
+      exportDescription={currentMainTab === 'active' ? 'Server CSV export, up to 10,000 active records; local search and filters do not limit it' : 'Export only the current loaded page or audit window'}
       lastSyncTime={viewUpdatedAt ? new Date(viewUpdatedAt) : undefined} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined}
       showActiveCount={false} dataState={dataState} scopeLabel={VIEW_LABELS[currentMainTab]} showCleanup={currentMainTab === 'active' && canRadiusWrite && canRadiusRead} />
     <div role="region" aria-label="Session and audit workspace" className="flex flex-1 flex-col bg-surface-0">
-      {mainTabs.length > 0 && currentMainTab !== 'audit' && <section className="order-2 border-b border-border sm:order-1"><SessionObservabilityGrid loading={metricsLoading || filterPending} metrics={sessionMetrics} /></section>}
+      {mainTabs.length > 0 && !(currentMainTab === 'devices' && deviceEndpointUnavailable) && <section className="order-2 border-b border-border sm:order-1"><SessionObservabilityGrid loading={metricsLoading || filterPending} metrics={sessionMetrics} /></section>}
       <div data-ui-contract="session-control-strip" className="contents">
         <div className="order-1 sm:order-2"><NasTabBar tabs={mainTabs} activeTab={currentMainTab} onChange={(value) => setMainTab(value as MainTab)} label="Session views" idPrefix="session" disabled={isExporting} /></div>
-        {mainTabs.length > 0 && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div className="order-3 flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
-          <label className={`flex min-w-0 flex-1 flex-col gap-1 text-[10px] text-muted-foreground ${currentMainTab === 'devices' ? 'basis-40' : 'basis-full sm:basis-52'}`}><span>{currentMainTab === 'devices' ? 'Device search' : 'Exact username'}</span>
-            <div className="relative"><Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" className={`${controlClass} w-full pl-8`} aria-label={currentMainTab === 'devices' ? 'Search hotspot devices' : 'Search session logs by username'} placeholder={currentMainTab === 'devices' ? 'Name, MAC, or identity' : 'Username'} value={currentMainTab === 'devices' ? deviceParams.q : logParams.username} onChange={(event) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, q: event.target.value, offset: 0 })) : changeLogFilter('username', event.target.value)} /></div>
-          </label>
-          {currentMainTab === 'history' && <label className="flex min-w-0 basis-40 flex-col gap-1 text-[10px] text-muted-foreground">NAS IP address<input type="text" aria-label="Filter session logs by NAS" className={controlClass} placeholder="NAS IP address" value={accParams.nas_ip} onChange={(event) => changeLogFilter('nas_ip', event.target.value)} /></label>}
-          {currentMainTab === 'auth' && <label className="flex min-w-0 flex-col gap-1 text-[10px] text-muted-foreground"><span>Reply (exact match)</span><select aria-label="Filter authentication result" className={`${controlClass} w-40`} value={authParams.reply} onChange={(event) => setAuthParams((previous) => ({ ...previous, reply: event.target.value as ReplyFilter, offset: 0 }))}><option value="">All outcomes</option><option value="accept">Access-Accept</option><option value="reject">Access-Reject</option><option value="challenge">Access-Challenge</option></select></label>}
-          <label className="flex min-w-0 flex-col gap-1 text-[10px] text-muted-foreground"><span>Page size</span><select aria-label="Records per page" className={controlClass} value={currentMainTab === 'devices' ? deviceParams.limit : logParams.limit} onChange={(event) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, limit: Number(event.target.value), offset: 0 })) : changeLogFilter('limit', Number(event.target.value))}>{[25, 50, 100].map((value) => <option key={value} value={value}>{value} / page</option>)}</select></label>
-          <Button type="button" size="sm" variant="outline" aria-label="Reset filters" title="Reset filters" className="h-9 w-9 px-0 sm:w-auto sm:px-3" onClick={() => { if (currentMainTab === 'history') setAccParams(INITIAL_LOG_PARAMS); else if (currentMainTab === 'auth') setAuthParams({ ...INITIAL_LOG_PARAMS, reply: '' }); else setDeviceParams({ q: '', limit: 50, offset: 0 }); }}><Renew size={14} /><span className="hidden sm:inline">Reset filters</span></Button>
-        </div>}
       </div>
       <div data-ui-contract="session-workspace" id={`session-panel-${currentMainTab}`} role="tabpanel" aria-labelledby={`session-tab-${currentMainTab}`} tabIndex={0} className="order-4 flex flex-1 flex-col bg-surface-0 focus-visible:outline-none">
         {mainTabs.length === 0 ? <div role="alert" className="m-4 border border-border bg-surface-1 p-4 text-[11px] text-foreground-secondary">You do not have permission to view Session Center data.</div> : <>
-          {currentMainTab !== 'active' && currentMainTab !== 'audit' && <header className="space-y-1 border-b border-border px-4 py-3"><h2 className="text-sm font-semibold text-foreground">{VIEW_LABELS[currentMainTab]}</h2><p className="text-[11px] leading-relaxed text-muted-foreground">{VIEW_DESCRIPTIONS[currentMainTab]}</p></header>}
-          {viewError && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary"><span>Unable to load {VIEW_LABELS[currentMainTab].toLowerCase()}. {loadedRows ? 'Showing the last successful snapshot.' : 'No verified snapshot is available.'}</span><Button type="button" size="sm" variant="outline" isLoading={isRefreshing} onClick={() => void handleRefresh()}>{currentMainTab === 'history' ? 'Retry session history' : currentMainTab === 'auth' ? 'Retry authentication logs' : 'Retry hotspot devices'}</Button></div>}
+          {currentMainTab !== 'active' && currentMainTab !== 'audit' && <SessionTableToolbar title={VIEW_LABELS[currentMainTab]} summary={toolbarSummary}
+            search={searchValue} searchLabel={currentMainTab === 'devices' ? 'Search hotspot devices' : 'Search session logs by username'} placeholder={currentMainTab === 'devices' ? 'Search device name, MAC, or identity...' : 'Exact username...'}
+            onSearch={(value) => currentMainTab === 'devices' ? setDeviceParams((previous) => ({ ...previous, q: value, offset: 0 })) : changeLogFilter('username', value)}
+            filterCount={advancedCount} hasFilters={hasFilters} onReset={resetViewFilters} filterOpen={filterOpen} onFilterOpen={setFilterOpen} disabled={deviceEndpointUnavailable && currentMainTab === 'devices'}
+            filterDescription={`${VIEW_DESCRIPTIONS[currentMainTab]} Sorting applies to the loaded page.`}>
+            {currentMainTab === 'history' && <SessionFilterInput label="NAS IP address" value={accParams.nas_ip} onChange={(value) => changeLogFilter('nas_ip', value)} placeholder="Exact NAS IP address" />}
+            {currentMainTab === 'auth' && <SessionFilterSelect label="Recorded reply (exact match)" value={authParams.reply || 'all'} onChange={(value) => setAuthParams((previous) => ({ ...previous, reply: value === 'all' ? '' : value as ReplyFilter, offset: 0 }))}
+              options={[{ value: 'all', label: 'All outcomes' }, { value: 'accept', label: 'Access-Accept' }, { value: 'reject', label: 'Access-Reject' }, { value: 'challenge', label: 'Access-Challenge' }]} />}
+            {currentMainTab === 'devices' && <>
+              <p className="text-[10px] leading-relaxed text-muted-foreground">Authorization and classification filters apply to this loaded page. Search is sent to the server.</p>
+              <SessionFilterSelect label="Authorization on loaded page" value={deviceAuthorization} onChange={setDeviceAuthorization} options={[{ value: 'all', label: 'All authorization states' }, { value: 'allowed', label: 'Allowed' }, { value: 'blocked', label: 'Blocked' }]} />
+              <SessionFilterSelect label="Device classification on loaded page" value={deviceClassification} onChange={setDeviceClassification} options={[{ value: 'all', label: 'All device types' }, ...Object.entries(deviceTypeLabels).map(([value, label]) => ({ value, label }))]} />
+            </>}
+          </SessionTableToolbar>}
+          {deviceEndpointUnavailable && currentMainTab === 'devices' ? <div role="alert" className="space-y-2 border-b border-border bg-surface-1 px-4 py-5">
+            <h3 className="text-sm font-semibold text-foreground">Device registry unavailable on this backend</h3>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">The deployed backend does not provide the device collection endpoint (HTTP 404). A backend release with device registry support is required before this view can load records.</p>
+          </div> : viewError && currentMainTab !== 'active' && currentMainTab !== 'audit' && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[11px] text-foreground-secondary"><span>Unable to load {VIEW_LABELS[currentMainTab].toLowerCase()}. {loadedRows ? 'Showing the last successful snapshot.' : 'No verified snapshot is available.'}</span><Button type="button" size="sm" variant="outline" isLoading={isRefreshing} onClick={() => void handleRefresh()}>{currentMainTab === 'history' ? 'Retry session history' : currentMainTab === 'auth' ? 'Retry authentication logs' : 'Retry hotspot devices'}</Button></div>}
           {currentMainTab === 'active' && <SessionMonitor title="Active sessions" sessions={sessions} loading={active.loading} error={active.sessionsError} activeSessionCount={active.countsAvailable ? active.counts.active_sessions : undefined} canWrite={canRadiusWrite} handleDisconnect={active.handleDisconnect} handleDisconnectMany={active.handleDisconnectMany} handleBoost={active.handleBoost} onInspect={(data) => setDetail({ kind: 'active', data, observedAt: active.lastUpdatedAt })} onRetry={active.refresh} />}
           {currentMainTab === 'audit' && <CoAAuditLog managedRefresh onSnapshotChange={setAuditSnapshot} />}
-          {(!viewError || loadedRows > 0) && currentMainTab === 'history' && <DataTable data={accRecords} columns={accountingColumns} loading={accounting.isLoading || filterPending} totalCount={accTotal} page={Math.floor(accParams.offset / accParams.limit) + 1} pageSize={accParams.limit} onPageChange={(page) => setAccParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No accounting records match these filters" />}
-          {(!viewError || loadedRows > 0) && currentMainTab === 'auth' && <DataTable data={authRecords} columns={authColumns} loading={authentication.isLoading || filterPending} totalCount={authTotal} page={Math.floor(authParams.offset / authParams.limit) + 1} pageSize={authParams.limit} onPageChange={(page) => setAuthParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No authentication events match these filters" />}
-          {(!viewError || loadedRows > 0) && currentMainTab === 'devices' && <DataTable data={devices} columns={deviceColumns} loading={hardware.isLoading || filterPending} totalCount={devicesTotal} page={Math.floor(deviceParams.offset / deviceParams.limit) + 1} pageSize={deviceParams.limit} onPageChange={(page) => setDeviceParams((previous) => ({ ...previous, offset: (page - 1) * previous.limit }))} minRows={0} borderless emptyTitle="No devices match this search" />}
+          {(!viewError || loadedRows > 0) && currentMainTab === 'history' && <DataTable data={accRecords} columns={accountingColumns} loading={accounting.isLoading || filterPending} totalCount={accTotal} page={Math.floor(accParams.offset / accParams.limit) + 1} pageSize={accParams.limit} onPageChange={changePage} minRows={0} borderless footerOutside emptyTitle="No accounting records match these filters"
+            emptyIcon={emptyIcon} emptyAction={filterRecovery} emptyDescription="Adjust the exact username or NAS filter to view accounting records."
+            footer={(table) => sessionTableFooter(table, { loaded: accRecords.length, total: accTotal, onPageChange: changePage, onPageSizeChange: changePageSize, sizes: [25, 50, 100], busy: isRefreshing || filterPending })} />}
+          {(!viewError || loadedRows > 0) && currentMainTab === 'auth' && <DataTable data={authRecords} columns={authColumns} loading={authentication.isLoading || filterPending} totalCount={authTotal} page={Math.floor(authParams.offset / authParams.limit) + 1} pageSize={authParams.limit} onPageChange={changePage} minRows={0} borderless footerOutside emptyTitle="No authentication events match these filters"
+            emptyIcon={emptyIcon} emptyAction={filterRecovery} emptyDescription="Adjust the exact username or recorded-reply filter to view events."
+            footer={(table) => sessionTableFooter(table, { loaded: authRecords.length, total: authTotal, onPageChange: changePage, onPageSizeChange: changePageSize, sizes: [25, 50, 100], busy: isRefreshing || filterPending })} />}
+          {(!viewError || loadedRows > 0) && currentMainTab === 'devices' && <DataTable data={visibleDevices} columns={deviceColumns} loading={hardware.isLoading || filterPending} totalCount={devicesTotal} page={Math.floor(deviceParams.offset / deviceParams.limit) + 1} pageSize={deviceParams.limit} onPageChange={changePage} minRows={0} borderless footerOutside emptyTitle="No devices match these filters"
+            emptyIcon={emptyIcon} emptyAction={filterRecovery} emptyDescription="Adjust the search or loaded-page filters to view registered devices."
+            footer={(table) => sessionTableFooter(table, { loaded: devices.length, total: devicesTotal, scope: 'devices', onPageChange: changePage, onPageSizeChange: changePageSize, sizes: [25, 50, 100], busy: isRefreshing || filterPending })} />}
         </>}
       </div>
     </div>

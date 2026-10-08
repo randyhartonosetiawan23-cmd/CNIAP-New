@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SessionsPage from './page';
+import { ApiError } from '@/lib/api-client';
 
 const mocks = vi.hoisted(() => ({
   permissions: new Set(['radius:read', 'radius:write', 'device:read', 'device:write', 'audit:read']),
@@ -51,6 +52,14 @@ describe('Session workspace data decisions', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Session history' }));
     expect(await screen.findByRole('button', { name: 'Retry session history' })).toBeInTheDocument();
   });
+  it('explains the live backend missing device collection capability without four misleading KPI values', async () => {
+    mocks.devices.mockRejectedValue(new ApiError(404, 'Not Found'));
+    show();
+    fireEvent.click(screen.getByRole('tab', { name: 'Hotspot devices' }));
+    expect(await screen.findByText('Device registry unavailable on this backend')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry hotspot devices' })).toBeNull();
+    expect(screen.queryAllByText('No data')).toHaveLength(0);
+  });
 
   it('allows an audit-only reader to inspect the audit workspace without RADIUS mutation access', () => {
     mocks.permissions = new Set(['audit:read']);
@@ -74,7 +83,7 @@ describe('Session workspace data decisions', () => {
     show();
     fireEvent.click(screen.getByRole('tab', { name: 'Session history' }));
     await waitFor(() => expect(mocks.accounting).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByRole('textbox', { name: /username/i }), { target: { value: 'bob' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: /username/i }), { target: { value: 'bob' } });
     await screen.findByText('bob', { exact: true });
     await act(async () => { finish({ items: [record('alice')], total: 1 }); await Promise.resolve(); });
     expect(screen.getByText('bob', { exact: true })).toBeInTheDocument();

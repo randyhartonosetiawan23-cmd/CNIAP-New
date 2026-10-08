@@ -155,6 +155,7 @@ interface DataTableProps<T> {
  borderless?: boolean;
  rowClassName?: string | ((item: T) => string);
  footer?: React.ReactNode | ((table: Table<T>) => React.ReactNode);
+ footerOutside?: boolean;
  minRows?: number;
  zebra?: boolean;
  createLabel?: string;
@@ -193,6 +194,7 @@ export function DataTable<T extends { id: number | string }>({
  borderless = false,
  rowClassName,
  footer,
+ footerOutside = false,
  minRows = 10,
  zebra = true,
  createLabel = "Add Node",
@@ -780,7 +782,7 @@ export function DataTable<T extends { id: number | string }>({
  )}
 
   </tbody>
-   {footer && (
+   {footer && !footerOutside && (
    <tfoot className="bg-surface-1 border-t border-border sticky bottom-0 z-10">
    <tr>
    {footerIsTableCell ? footerContent : (
@@ -791,8 +793,14 @@ export function DataTable<T extends { id: number | string }>({
    </tr>
    </tfoot>
   )}
-  </table>
+ </table>
  </div>
+
+ {footer && footerOutside && (
+  <div className="border-t border-border bg-surface-1 px-4 py-3">
+   {footerIsTableCell ? (footerContent as React.ReactElement<{ children?: React.ReactNode }>).props.children : footerContent}
+  </div>
+ )}
 
  {!hidePagination && !footer && (
  <div className="p-3 border-t border-border flex items-center justify-between text-xs font-medium text-muted-foreground bg-surface-1 tracking-tight">

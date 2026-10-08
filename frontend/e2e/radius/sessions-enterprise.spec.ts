@@ -31,6 +31,7 @@ async function setup(page: Page, theme: string, allowed = permissions) {
     if (path.endsWith('/radius/auth-logs')) return route.fulfill({ json: authenticationPage });
     if (path.endsWith('/radius/sessions/coa-logs')) return route.fulfill({ json: coaRows });
     if (path.endsWith('/hotspot/devices')) return route.fulfill({ json: { items: deviceRows, total: 1 } });
+    if (path.endsWith('/radius/nas/page')) return route.fulfill({ json: { items: [], meta: { total: 0, next_cursor: null, has_more: false, page_size: 100, snapshot_at: '2026-10-06T00:00:00Z' } } });
     return route.fulfill({ json: getDefaultApiPayload(url.href) });
   });
   await page.goto('/cniap/radius/sessions/', { waitUntil: 'domcontentloaded' });
@@ -43,7 +44,7 @@ for (const theme of ['midnight', 'dawn']) {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await setup(page, theme);
-      await expect(page.getByText('2 loaded', { exact: true })).toBeVisible();
+      await expect(page.getByText('2 visible · 2 loaded', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'alice', exact: true }).first().click();
       let dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
@@ -135,7 +136,7 @@ test('searches loaded context, keeps one workspace heading, and follows the NAS 
   await expect(page.getByText('250', { exact: true })).toHaveCount(1);
   await expect(page.locator('thead tr')).toHaveCount(1);
   if (testInfo.project.name === 'mobile') {
-    expect((await page.locator('tbody tr').first().boundingBox())!.y).toBeLessThan(640);
+    expect((await page.locator('tbody tr').first().boundingBox())!.y).toBeLessThan(720);
     await expect(page.getByRole('tab', { name: 'Active sessions', exact: true })).toBeInViewport();
   }
   const search = page.getByRole('searchbox', { name: 'Search loaded sessions' });
@@ -147,7 +148,7 @@ test('searches loaded context, keeps one workspace heading, and follows the NAS 
   await search.fill('shared-id');
   await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(2);
   await search.fill('missing');
-  await expect(page.getByText('No sessions match this search')).toBeVisible();
+  await expect(page.getByText('No sessions match these filters')).toBeVisible();
   await search.fill('192.0.2.1');
   await page.getByRole('button', { name: 'alice', exact: true }).click();
   await page.getByRole('link', { name: 'NAS registry' }).click();
@@ -276,4 +277,181 @@ test('submits the bandwidth preset once and keeps its NAS outcome unconfirmed', 
   release();
   await expect(page.getByText('Bandwidth change requested', { exact: true })).toBeVisible();
   await expect(action).toBeEnabled();
+});
+
+test('uses NAS toolbar geometry and identical active/history table cells', async ({ page }) => {
+  await setup(page, 'midnight');
+  const style = (locator: ReturnType<Page['locator']>) => locator.evaluate((element) => {
+    const value = getComputedStyle(element);
+    return { height: element.getBoundingClientRect().height, fontSize: value.fontSize, border: value.borderColor, background: value.backgroundColor };
+  });
+  const activeSearch = await style(page.getByRole('searchbox', { name: 'Search loaded sessions' }));
+  const activeIdentity = await page.getByRole('button', { name: 'alice', exact: true }).first().evaluate((element) => ({ size: getComputedStyle(element).fontSize, weight: getComputedStyle(element).fontWeight }));
+  await page.getByRole('tab', { name: 'Session history', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'history"operator' })).toBeVisible();
+  expect(await style(page.getByRole('searchbox', { name: 'Search session logs by username' }))).toEqual(activeSearch);
+  expect(await page.getByRole('button', { name: 'history"operator' }).evaluate((element) => ({ size: getComputedStyle(element).fontSize, weight: getComputedStyle(element).fontWeight }))).toEqual(activeIdentity);
+  await expect(page.locator('[data-ui-contract="session-table-toolbar"]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '50 rows per page' })).toHaveAttribute('aria-pressed', 'true');
+  const footer = page.locator('[data-ui-contract="session-table-footer"]');
+  expect(await footer.evaluate((element) => element.closest('table') === null)).toBe(true);
+  expect((await footer.boundingBox())!.width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+  await page.goto('/cniap/radius/nas/', { waitUntil: 'domcontentloaded' });
+  expect(await style(page.getByRole('searchbox', { name: 'Search NAS devices' }))).toEqual(activeSearch);
+});
+
+test('filters the loaded active snapshot and restores focus after the NAS-style drawer', async ({ page }) => {
+  await setup(page, 'dawn');
+  const filter = page.getByRole('button', { name: 'Filter', exact: true });
+  await filter.click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.getByRole('heading', { name: 'Filter active sessions' })).toBeVisible();
+  const rectangle = (await drawer.boundingBox())!;
+  expect(rectangle.width).toBeLessThanOrEqual(320);
+  expect(rectangle.x + rectangle.width).toBeCloseTo(await page.evaluate(() => innerWidth), 0);
+  expect(rectangle.y).toBeCloseTo((await page.evaluate(() => innerWidth)) >= 640 ? 80 : 0, 0);
+  await expect(drawer.getByRole('button', { name: 'Done', exact: true })).toBeInViewport({ ratio: 1 });
+  await drawer.getByRole('combobox', { name: 'NAS gateway', exact: true }).click();
+  await page.getByRole('option', { name: '192.0.2.1', exact: true }).click();
+  await drawer.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Filter, 1 active' })).toBeVisible();
+  await page.getByRole('button', { name: 'Filter, 1 active' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Filter, 1 active' })).toBeFocused();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(2);
+});
+
+test('sends history filters and page size through the server contract', async ({ page }) => {
+  await setup(page, 'midnight');
+  const queries: URL[] = [];
+  await page.route('**/api/v1/radius/accounting?*', (route) => { queries.push(new URL(route.request().url())); return route.fulfill({ json: accountingPage }); });
+  await page.getByRole('tab', { name: 'Session history', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search session logs by username' }).fill('alice');
+  await expect.poll(() => queries.at(-1)?.searchParams.get('username')).toBe('alice');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('textbox', { name: 'NAS IP address', exact: true }).fill('192.0.2.1');
+  await expect.poll(() => queries.at(-1)?.searchParams.get('nas_ip')).toBe('192.0.2.1');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: '25 rows per page' }).click();
+  await expect.poll(() => queries.at(-1)?.searchParams.get('limit')).toBe('25');
+  await expect.poll(() => page.getByRole('button', { name: 'Next page' }).isEnabled()).toBe(true);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect.poll(() => queries.at(-1)?.searchParams.get('offset')).toBe('25');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search session logs by username' })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '50 rows per page' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Refresh session data' }).click();
+  await expect.poll(() => queries.at(-1)?.searchParams.has('nas_ip')).toBe(false);
+  await expect.poll(() => queries.at(-1)?.searchParams.has('username')).toBe(false);
+});
+
+test('uses the same audit table and drawer, without request cards', async ({ page }) => {
+  await setup(page, 'dawn');
+  await page.getByRole('tab', { name: 'CoA actions audit', exact: true }).click();
+  await expect(page.getByRole('table')).toHaveCount(1);
+  await expect(page.locator('article')).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'NAS gateway' })).toBeVisible();
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Status in loaded window' }).click();
+  await page.getByRole('option', { name: 'success', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText('No audit records in the loaded window')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'audit-user', exact: true })).toBeVisible();
+});
+
+test('explains the real device-collection 404 without retry spam or fabricated counts', async ({ page }) => {
+  await setup(page, 'midnight');
+  let calls = 0;
+  await page.route('**/api/v1/hotspot/devices?*', (route) => { calls++; return route.fulfill({ status: 404, json: { detail: 'Not Found' } }); });
+  await page.getByRole('tab', { name: 'Hotspot devices', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Device registry unavailable on this backend' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Retry hotspot devices' })).toHaveCount(0);
+  await expect(page.locator('[data-ui-contract="session-observability-grid"]')).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
+test('recovers a server page when its matching records shrink', async ({ page }) => {
+  await setup(page, 'dawn');
+  let shrunk = false;
+  const offsets: number[] = [];
+  await page.route('**/api/v1/radius/accounting?*', (route) => {
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset') || 0);
+    offsets.push(offset);
+    return route.fulfill({ json: { items: offset ? [] : accountingRows, meta: { total: shrunk ? 1 : 80, limit: 50, offset, has_next: !shrunk && !offset, has_prev: offset > 0 } } });
+  });
+  await page.getByRole('tab', { name: 'Session history', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'history"operator' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect.poll(() => offsets.at(-1)).toBe(50);
+  shrunk = true;
+  await page.getByRole('button', { name: 'Refresh session data' }).click();
+  await expect(page.getByRole('button', { name: 'history"operator' })).toBeVisible();
+  await expect(page.getByText(/Page 1 of 1/)).toBeVisible();
+  expect(offsets.at(-1)).toBe(0);
+});
+
+test('recovers an empty filtered view with the NAS-style clear action', async ({ page }) => {
+  await setup(page, 'dawn');
+  await page.route('**/api/v1/radius/auth-logs?*', (route) => {
+    const filtered = !!new URL(route.request().url()).searchParams.get('username');
+    return route.fulfill({ json: filtered ? { items: [], meta: { total: 0, limit: 50, offset: 0 } } : authenticationPage });
+  });
+  await page.getByRole('tab', { name: 'Authentication logs', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Search session logs by username' }).fill('missing-user');
+  await expect(page.getByText('No authentication events match these filters')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search session logs by username' })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'challenge-user' })).toBeVisible();
+});
+
+test('shows grouped record evidence and visible truthful clipboard feedback', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Isolated clipboard denial'); } } }));
+  await setup(page, 'midnight');
+  await page.getByRole('button', { name: 'alice', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Identity & network' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Accounting evidence' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Copy Session ID' }).click();
+  await expect(dialog.getByText('Could not copy Session ID', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Session ID copied', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('clears the single search field by button and Escape without losing focus', async ({ page }) => {
+  await setup(page, 'dawn');
+  const search = page.getByRole('searchbox', { name: 'Search loaded sessions' });
+  await search.fill('192.0.2.1');
+  await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear search loaded sessions' }).click();
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(page.getByRole('button', { name: 'alice', exact: true })).toHaveCount(2);
+  await search.fill('missing');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+});
+
+test('keeps grouped record evidence and its footer visible and copies the exact session ID', async ({ page }, testInfo) => {
+  await setup(page, 'midnight');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+  await page.getByRole('button', { name: 'alice', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Identity & network' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Accounting evidence' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Copy Session ID' }).click();
+  await expect(dialog.getByText('Session ID copied', { exact: true })).toBeAttached();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('shared-id');
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: testInfo.outputPath('grouped-session-detail.png') });
+  await dialog.getByRole('button', { name: 'Close session record' }).click();
+  await page.getByRole('tab', { name: 'Session history', exact: true }).click();
+  await page.getByRole('button', { name: 'history"operator' }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Accounting evidence' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
 });

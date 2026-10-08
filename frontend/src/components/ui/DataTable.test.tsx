@@ -115,6 +115,17 @@ describe('DataTable safety and accessibility', () => {
     const footer = screen.getByTestId('custom-footer');
     expect(footer.closest('td')).toHaveAttribute('colspan', '1');
   });
+  it('can keep the custom footer outside the horizontal table canvas while retaining pagination state', async () => {
+    const user = userEvent.setup();
+    const records = Array.from({ length: 25 }, (_, index) => ({ id: index + 1, name: `Row-${index + 1}` }));
+    render(<DataTable data={records} columns={columns} pageSize={20} footerOutside
+      footer={(table) => <td><button type="button" onClick={() => table.nextPage()}>Next outside</button></td>} />);
+    const next = screen.getByRole('button', { name: 'Next outside' });
+    expect(next.closest('table')).toBeNull();
+    await user.click(next);
+    expect(screen.getByText('Row-21')).toBeInTheDocument();
+    expect(screen.queryByText('Row-1')).toBeNull();
+  });
 
   it('names shared pagination controls for assistive technology', () => {
     render(
