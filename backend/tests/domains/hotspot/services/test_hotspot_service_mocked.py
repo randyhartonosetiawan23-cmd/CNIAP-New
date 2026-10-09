@@ -104,9 +104,11 @@ async def test_register_device_success(service, mock_session):
     mock_lookup_result = MagicMock()
     mock_lookup_result.scalar_one_or_none.return_value = None
 
-    # Configure execute side effects
-    # 1. get_device_count 2. get_device_by_mac
-    mock_session.execute.side_effect = [mock_count_result, mock_lookup_result]
+    # Model both directory reads and the actual RADIUS check/group sync reads.
+    radius_check = MagicMock(scalar_one_or_none=lambda: None)
+    radius_group = MagicMock(scalar_one_or_none=lambda: None)
+    mock_session.execute.side_effect = [mock_count_result, mock_lookup_result, radius_check, radius_group]
+    mock_session.get.return_value = UserOAuthIdentity(id=1, username="student", email="student@example.com")
 
     device = await service.register_device(
         mock_session,
@@ -118,6 +120,10 @@ async def test_register_device_success(service, mock_session):
     assert device.oauth_identity_id == 1
     mock_session.add.assert_called()
     mock_session.commit.assert_awaited()
+
+    radius_rows = [call.args[0] for call in mock_session.add.call_args_list]
+    assert any(type(row).__name__ == "RadCheck" and row.username == device.mac_address for row in radius_rows)
+    assert any(type(row).__name__ == "RadUserGroup" and row.username == device.mac_address for row in radius_rows)
 
 
 @pytest.mark.asyncio
@@ -148,7 +154,10 @@ async def test_register_device_existing_same_user(service, mock_session):
     mock_lookup_res = MagicMock()
     mock_lookup_res.scalar_one_or_none.return_value = existing
 
-    mock_session.execute.side_effect = [MagicMock(scalar=lambda: 0), mock_lookup_res]
+    radius_check = MagicMock(scalar_one_or_none=lambda: None)
+    radius_group = MagicMock(scalar_one_or_none=lambda: None)
+    mock_session.execute.side_effect = [MagicMock(scalar=lambda: 0), mock_lookup_res, radius_check, radius_group]
+    mock_session.get.return_value = UserOAuthIdentity(id=1, username="student", email="student@example.com")
 
     device = await service.register_device(
         mock_session,

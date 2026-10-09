@@ -168,10 +168,12 @@ async def test_disconnect_user_success(client_superuser, mock_messaging, monkeyp
 
 
 @pytest.mark.asyncio
-async def test_coa_timeout(client_superuser, mock_messaging):
+async def test_coa_timeout(client_superuser, mock_messaging, monkeypatch):
     """Test COA timeout handling."""
     _send, _wait, _audit, _preflight = mock_messaging
     _wait.return_value = None  # Timeout returns None or empty dict
+    durable_audit = AsyncMock(return_value=None)
+    monkeypatch.setattr(coa_api, "_load_audit_by_request_id", durable_audit)
 
     payload = {
         "username": "user1",
@@ -187,6 +189,7 @@ async def test_coa_timeout(client_superuser, mock_messaging):
     body = response.json()
     error_msg = body.get("detail") or body.get("message") or ""
     assert "rejected" in error_msg or "Timeout" in error_msg
+    assert durable_audit.await_count == 3
 
 
 @pytest.mark.asyncio
