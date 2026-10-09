@@ -162,6 +162,7 @@ interface DataTableProps<T> {
  tableLayout?: 'auto' | 'fixed';
  actionsWidth?: number;
  preservePageOnRefresh?: boolean;
+ stickyActions?: boolean;
 }
 
 export function DataTable<T extends { id: number | string }>({
@@ -204,6 +205,7 @@ export function DataTable<T extends { id: number | string }>({
  tableLayout = 'auto',
  actionsWidth = 110,
  preservePageOnRefresh = false,
+ stickyActions = false,
 }: DataTableProps<T>) {
  const [sorting, setSorting] = useState<SortingState>([]);
  const [globalFilter, setGlobalFilter] = useState('');
@@ -355,13 +357,13 @@ export function DataTable<T extends { id: number | string }>({
  baseCols.push({
  id: 'select',
  header: ({ table }) => (
- <div className="px-1">
+ <div className={tableLayout === 'fixed' ? 'flex items-center justify-center' : 'px-1'}>
  <Checkbox
  checked={table.getIsAllPageRowsSelected()}
  onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
  aria-label="Select all rows on this page"
  size={selectionSize}
- className="min-h-6 min-w-6"
+ className={cn('min-h-6 min-w-6', tableLayout === 'fixed' && 'items-center justify-center')}
  boxClassName={cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
  />
  </div>
@@ -374,13 +376,13 @@ export function DataTable<T extends { id: number | string }>({
  onCheckedChange={(val) => row.toggleSelected(val)}
  aria-label={`Select row ${row.id}`}
  size={selectionSize}
- className="min-h-6 min-w-6"
+ className={cn('min-h-6 min-w-6', tableLayout === 'fixed' && 'items-center justify-center')}
  boxClassName={cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
  />
  </div>
  ),
  enableSorting: false,
- size: selectionSize === 'sm' ? 32 : 40,
+ size: tableLayout === 'fixed' ? 56 : selectionSize === 'sm' ? 32 : 40,
  });
  }
 
@@ -442,7 +444,7 @@ export function DataTable<T extends { id: number | string }>({
  }
 
  return baseCols;
- }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, actionsWidth, isClientSide]);
+ }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, actionsWidth, tableLayout, isClientSide]);
 
  // eslint-disable-next-line react-hooks/incompatible-library
  const table = useReactTable({
@@ -625,7 +627,8 @@ export function DataTable<T extends { id: number | string }>({
  'whitespace-nowrap border-r border-border/40 last:border-r-0 bg-surface-1',
  rowSpan > 1 ? 'align-bottom' : 'align-middle',
  meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
- meta?.className
+ meta?.className,
+ stickyActions && header.column.id === 'actions' && 'sticky right-0 z-20'
  )}
  style={{ width: widthStyle }}
  aria-sort={
@@ -649,10 +652,11 @@ export function DataTable<T extends { id: number | string }>({
  {loading ? (
  Array.from({ length: 10 }).map((_, i) => (
  <tr key={i} className="border-b border-border/10">
- {table.getVisibleFlatColumns().map((_, j) => (
+ {table.getVisibleFlatColumns().map((column, j) => (
  <td key={j} className={cn(
  "px-4",
- density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4'
+ density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
+ stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-surface-0'
  )}>
  <div className="h-3 bg-surface-1/40 animate-pulse w-full rounded-none" />
  </td>
@@ -688,7 +692,7 @@ export function DataTable<T extends { id: number | string }>({
  // IMPACT : DataTable.tsx row rendering and zebra consistency
  // REF : NOC-ZEBRA-UNIFICATION
  zebra && idx % 2 === 0 ? "bg-surface-1" : "bg-surface-2",
- row.getIsSelected() ? "bg-primary/10" : "hover:bg-surface-highlight",
+ row.getIsSelected() ? (stickyActions ? 'bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-surface-0))]' : "bg-primary/10") : "hover:bg-surface-highlight",
  typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName
  )}
  >
@@ -707,7 +711,8 @@ export function DataTable<T extends { id: number | string }>({
  // IMPACT : DataTable rightmost column rendering.
  'align-middle relative transition-colors border-r border-border/10 last:border-r-0',
  meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
- meta?.className
+ meta?.className,
+ stickyActions && cell.column.id === 'actions' && 'sticky right-0 z-[1] bg-inherit transition-none'
  )}
  style={{ width: shouldStretch ? '100%' : (cell.column.getSize() !== 150 ? cell.column.getSize() : undefined) }}
  >
@@ -781,7 +786,8 @@ export function DataTable<T extends { id: number | string }>({
  className={cn(
  column.id === 'select' ? 'px-3' : 'px-4',
  density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4',
- 'align-middle relative border-r border-border/10 last:border-r-0'
+ 'align-middle relative border-r border-border/10 last:border-r-0',
+ stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-inherit'
  )}
  style={{ width: widthStyle }}
  >

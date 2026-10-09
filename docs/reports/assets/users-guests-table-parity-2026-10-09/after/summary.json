@@ -1,0 +1,83 @@
+{
+  "mode": "after",
+  "captures": 76,
+  "discrepancies": [],
+  "desktop": [
+    {
+      "view": "nas",
+      "selectionOffset": 0,
+      "selectionColumnWidth": 56.5,
+      "surfaces": [
+        {
+          "row": "rgb(14, 17, 21)",
+          "action": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "row": "rgb(24, 27, 33)",
+          "action": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "rowHeights": [
+        68.703125,
+        68.703125,
+        68.703125,
+        68.703125,
+        68.703125
+      ]
+    },
+    {
+      "view": "users",
+      "selectionOffset": 0,
+      "selectionColumnWidth": 56,
+      "surfaces": [
+        {
+          "row": "rgb(14, 17, 21)",
+          "action": "rgb(14, 17, 21)"
+        },
+        {
+          "row": "rgb(24, 27, 33)",
+          "action": "rgb(24, 27, 33)"
+        }
+      ],
+      "rowHeights": [
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72
+      ]
+    },
+    {
+      "view": "guests",
+      "selectionOffset": 0,
+      "selectionColumnWidth": 56,
+      "surfaces": [
+        {
+          "row": "rgb(14, 17, 21)",
+          "action": "rgb(14, 17, 21)"
+        },
+        {
+          "row": "rgb(24, 27, 33)",
+          "action": "rgb(24, 27, 33)"
+        }
+      ],
+      "rowHeights": [
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72,
+        72
+      ]
+    }
+  ]
+}
