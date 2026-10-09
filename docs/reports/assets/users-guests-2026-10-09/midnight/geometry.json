@@ -1,0 +1,947 @@
+[
+  {
+    "width": 2000,
+    "view": "nas",
+    "state": "initial",
+    "search": {
+      "x": 488,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 300,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1807.4375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 2000,
+    "view": "nas",
+    "state": "reset",
+    "search": {
+      "x": 488,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 300,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1739.609375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 1824.171875,
+        "y": 312.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 2000,
+    "view": "users",
+    "state": "initial",
+    "search": {
+      "x": 488,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 300,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1807.4375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 2000,
+    "view": "users",
+    "state": "reset",
+    "search": {
+      "x": 488,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 300,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1739.609375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 1824.171875,
+        "y": 312.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 2000,
+    "view": "guests",
+    "state": "initial",
+    "search": {
+      "x": 488,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 300,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1807.4375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 2000,
+    "view": "guests",
+    "state": "reset",
+    "search": {
+      "x": 488,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 300,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1739.609375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 1824.171875,
+        "y": 312.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "view": "nas",
+    "state": "initial",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1327.4375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "view": "nas",
+    "state": "reset",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1259.609375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 1344.171875,
+        "y": 312.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "view": "users",
+    "state": "initial",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1327.4375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "view": "users",
+    "state": "reset",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1259.609375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 1344.171875,
+        "y": 312.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "view": "guests",
+    "state": "initial",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1327.4375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "view": "guests",
+    "state": "reset",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "tableY": 432,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 1259.609375,
+        "y": 312.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 1344.171875,
+        "y": 312.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "view": "nas",
+    "state": "initial",
+    "search": {
+      "x": 408,
+      "y": 350.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 338,
+      "width": 784,
+      "height": 62
+    },
+    "tableY": 511,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 911.4375,
+        "y": 350.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "view": "nas",
+    "state": "reset",
+    "search": {
+      "x": 408,
+      "y": 350.5,
+      "width": 423.609375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 338,
+      "width": 784,
+      "height": 62
+    },
+    "tableY": 511,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 843.609375,
+        "y": 350.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 928.171875,
+        "y": 350.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "view": "users",
+    "state": "initial",
+    "search": {
+      "x": 408,
+      "y": 362.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 350,
+      "width": 784,
+      "height": 62
+    },
+    "tableY": 482,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 911.4375,
+        "y": 362.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "view": "users",
+    "state": "reset",
+    "search": {
+      "x": 408,
+      "y": 362.5,
+      "width": 423.609375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 350,
+      "width": 784,
+      "height": 62
+    },
+    "tableY": 482,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 843.609375,
+        "y": 362.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 928.171875,
+        "y": 362.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "view": "guests",
+    "state": "initial",
+    "search": {
+      "x": 408,
+      "y": 362.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 350,
+      "width": 784,
+      "height": 62
+    },
+    "tableY": 482,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 911.4375,
+        "y": 362.5,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "view": "guests",
+    "state": "reset",
+    "search": {
+      "x": 408,
+      "y": 362.5,
+      "width": 423.609375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 350,
+      "width": 784,
+      "height": 62
+    },
+    "tableY": 482,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 843.609375,
+        "y": 362.5,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 928.171875,
+        "y": 362.5,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "nas",
+    "state": "initial",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "tableY": 729,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 32,
+        "y": 569,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "nas",
+    "state": "reset",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "tableY": 729,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 32,
+        "y": 569,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 116.5625,
+        "y": 569,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "users",
+    "state": "initial",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "tableY": 688,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 32,
+        "y": 569,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "users",
+    "state": "reset",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "tableY": 688,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 32,
+        "y": 569,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 116.5625,
+        "y": 569,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "guests",
+    "state": "initial",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "tableY": 688,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 32,
+        "y": 569,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "view": "guests",
+    "state": "reset",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "tableY": 688,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 32,
+        "y": 569,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 116.5625,
+        "y": 569,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "nas",
+    "state": "initial",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "tableY": 911,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 24,
+        "y": 679,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "nas",
+    "state": "reset",
+    "search": {
+      "x": 24,
+      "y": 176,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 115,
+      "width": 374,
+      "height": 158
+    },
+    "tableY": 456,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 24,
+        "y": 224,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 108.5625,
+        "y": 224,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "users",
+    "state": "initial",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "tableY": 817,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 24,
+        "y": 679,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "users",
+    "state": "reset",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "tableY": 817,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 24,
+        "y": 679,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 108.5625,
+        "y": 679,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "guests",
+    "state": "initial",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "tableY": 817,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 24,
+        "y": 679,
+        "width": 76.5625,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "view": "guests",
+    "state": "reset",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "tableY": 817,
+    "toolbarAfterKpi": 0,
+    "actions": [
+      {
+        "name": "Filter",
+        "x": 24,
+        "y": 679,
+        "width": 76.5625,
+        "height": 36
+      },
+      {
+        "name": "Reset",
+        "x": 108.5625,
+        "y": 679,
+        "width": 59.828125,
+        "height": 36
+      }
+    ]
+  }
+]
