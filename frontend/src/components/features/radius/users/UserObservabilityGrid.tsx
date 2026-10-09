@@ -14,8 +14,8 @@ export function UserObservabilityGrid({ users, loading, available }: { users: Ra
   return <div className="grid grid-cols-2 gap-2 bg-surface-0 p-3 md:grid-cols-3 md:p-4 lg:grid-cols-5">
     <TrendWidget title="Loaded accounts" value={metric(users.length)} icon={<UserAccess size={16} />} loading={loading} color="neutral" description="Registry snapshot" />
     <TrendWidget title="Enabled accounts" value={metric(enabled)} icon={<Checkmark size={16} />} loading={loading} color="success" description="Authorized for access" />
-    <TrendWidget title="Concurrent sessions" value={metric(sessions)} icon={<UserMultiple size={16} />} loading={loading} color="info" description="API counts · loaded accounts" />
-    <TrendWidget title="Data usage (30d)" value={available && usage != null ? formatBytes(usage) : '—'} icon={<DataBase size={16} />} loading={loading} color="neutral" description="Recorded · loaded accounts" />
+    <TrendWidget title="Open sessions" value={metric(sessions)} icon={<UserMultiple size={16} />} loading={loading} color="info" description="Accounting · loaded accounts" />
+    <TrendWidget title="Monthly usage" value={available && usage != null ? formatBytes(usage) : '—'} icon={<DataBase size={16} />} loading={loading} color="neutral" description="Current month (UTC)" />
     <TrendWidget title="Disabled accounts" value={metric(users.length - enabled)} icon={<Locked size={16} />} loading={loading} color={enabled < users.length ? 'warning' : 'neutral'} description="Authorization disabled" />
   </div>;
 }

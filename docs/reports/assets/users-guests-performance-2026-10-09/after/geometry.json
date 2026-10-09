@@ -1,0 +1,1334 @@
+[
+  {
+    "theme": "midnight",
+    "width": 1920,
+    "view": "nas",
+    "search": {
+      "x": 448,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 260,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 1600,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "midnight",
+    "width": 1920,
+    "view": "users",
+    "search": {
+      "x": 448,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 260,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1600,
+    "viewportWidth": 1600,
+    "actionBounds": {
+      "x": 1807.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1920,
+    "view": "guests",
+    "search": {
+      "x": 448,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 260,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1600,
+    "viewportWidth": 1600,
+    "actionBounds": {
+      "x": 1807.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1440,
+    "view": "nas",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 1200,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "midnight",
+    "width": 1440,
+    "view": "users",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1200,
+    "viewportWidth": 1200,
+    "actionBounds": {
+      "x": 1367.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1440,
+    "view": "guests",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1200,
+    "viewportWidth": 1200,
+    "actionBounds": {
+      "x": 1367.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1280,
+    "view": "nas",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1040,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 1040,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "midnight",
+    "width": 1280,
+    "view": "users",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1040,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 1040,
+    "actionBounds": {
+      "x": 1207.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1280,
+    "view": "guests",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1040,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 1040,
+    "actionBounds": {
+      "x": 1207.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1024,
+    "view": "nas",
+    "search": {
+      "x": 408,
+      "y": 350.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 338,
+      "width": 784,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 511,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 784,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "midnight",
+    "width": 1024,
+    "view": "users",
+    "search": {
+      "x": 408,
+      "y": 350.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 338,
+      "width": 784,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 470,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 784,
+    "actionBounds": {
+      "x": 951.25,
+      "y": 531.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 1024,
+    "view": "guests",
+    "search": {
+      "x": 408,
+      "y": 355.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 343,
+      "width": 784,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 475,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 784,
+    "actionBounds": {
+      "x": 951.25,
+      "y": 536.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 768,
+    "view": "nas",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 729,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 736,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "midnight",
+    "width": 768,
+    "view": "users",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 688,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 736,
+    "actionBounds": {
+      "x": 699.25,
+      "y": 749.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 768,
+    "view": "guests",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 688,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 736,
+    "actionBounds": {
+      "x": 699.25,
+      "y": 749.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 390,
+    "view": "nas",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 911,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 374,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "midnight",
+    "width": 390,
+    "view": "users",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 798,
+    "rowHeights": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 374,
+    "actionBounds": {
+      "x": 329.25,
+      "y": 865.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "midnight",
+    "width": 390,
+    "view": "guests",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 798,
+    "rowHeights": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 374,
+    "actionBounds": {
+      "x": 329.25,
+      "y": 865.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1920,
+    "view": "nas",
+    "search": {
+      "x": 448,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 260,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 1600,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "dawn",
+    "width": 1920,
+    "view": "users",
+    "search": {
+      "x": 448,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 260,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1600,
+    "viewportWidth": 1600,
+    "actionBounds": {
+      "x": 1807.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1920,
+    "view": "guests",
+    "search": {
+      "x": 448,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 260,
+      "y": 300,
+      "width": 1600,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1600,
+    "viewportWidth": 1600,
+    "actionBounds": {
+      "x": 1807.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1440,
+    "view": "nas",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 1200,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "dawn",
+    "width": 1440,
+    "view": "users",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1200,
+    "viewportWidth": 1200,
+    "actionBounds": {
+      "x": 1367.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1440,
+    "view": "guests",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1200,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1200,
+    "viewportWidth": 1200,
+    "actionBounds": {
+      "x": 1367.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1280,
+    "view": "nas",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1040,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 1040,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "dawn",
+    "width": 1280,
+    "view": "users",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1040,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 1040,
+    "actionBounds": {
+      "x": 1207.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1280,
+    "view": "guests",
+    "search": {
+      "x": 408,
+      "y": 312.5,
+      "width": 672,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 300,
+      "width": 1040,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 432,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 1040,
+    "actionBounds": {
+      "x": 1207.25,
+      "y": 493.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1024,
+    "view": "nas",
+    "search": {
+      "x": 408,
+      "y": 350.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 338,
+      "width": 784,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 511,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 784,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "dawn",
+    "width": 1024,
+    "view": "users",
+    "search": {
+      "x": 408,
+      "y": 350.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 338,
+      "width": 784,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 470,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 784,
+    "actionBounds": {
+      "x": 951.25,
+      "y": 531.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 1024,
+    "view": "guests",
+    "search": {
+      "x": 408,
+      "y": 355.5,
+      "width": 491.4375,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 220,
+      "y": 343,
+      "width": 784,
+      "height": 62
+    },
+    "afterKpi": 0,
+    "tableY": 475,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 784,
+    "actionBounds": {
+      "x": 951.25,
+      "y": 536.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 768,
+    "view": "nas",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 729,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 736,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "dawn",
+    "width": 768,
+    "view": "users",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 688,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 736,
+    "actionBounds": {
+      "x": 699.25,
+      "y": 749.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 768,
+    "view": "guests",
+    "search": {
+      "x": 32,
+      "y": 521,
+      "width": 704,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 16,
+      "y": 460,
+      "width": 736,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 688,
+    "rowHeights": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 736,
+    "actionBounds": {
+      "x": 699.25,
+      "y": 749.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 390,
+    "view": "nas",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 911,
+    "rowHeights": [
+      231,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "scrollWidth": 1836,
+    "viewportWidth": 374,
+    "actionBounds": null,
+    "actionsVisible": false
+  },
+  {
+    "theme": "dawn",
+    "width": 390,
+    "view": "users",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 798,
+    "rowHeights": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 374,
+    "actionBounds": {
+      "x": 329.25,
+      "y": 865.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  },
+  {
+    "theme": "dawn",
+    "width": 390,
+    "view": "guests",
+    "search": {
+      "x": 24,
+      "y": 631,
+      "width": 342,
+      "height": 36
+    },
+    "toolbar": {
+      "x": 8,
+      "y": 570,
+      "width": 374,
+      "height": 158
+    },
+    "afterKpi": 0,
+    "tableY": 798,
+    "rowHeights": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scrollWidth": 1080,
+    "viewportWidth": 374,
+    "actionBounds": {
+      "x": 329.25,
+      "y": 865.5,
+      "width": 32,
+      "height": 32
+    },
+    "actionsVisible": true
+  }
+]

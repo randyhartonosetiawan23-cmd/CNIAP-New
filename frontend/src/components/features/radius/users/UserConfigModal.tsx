@@ -12,9 +12,10 @@ const fieldClass = 'h-9 w-full rounded-none border border-border bg-surface-1 px
 const limitKeys = ['bandwidth_limit_kbps', 'upload_limit_kbps', 'data_quota_mb', 'time_quota_hours'] as const;
 const managedAttributes = new Set(['Mikrotik-Rate-Limit', 'Usage-Data-Monthly-Limit', 'Usage-Time-Monthly-Limit', 'Cleartext-Password', 'User-Password']);
 
-export function UserConfigModal({ isOpen, onClose, editingUser, initialValues, profiles, onSubmit, isSubmitting, kind = 'users' }: {
+export function UserConfigModal({ isOpen, onClose, editingUser, initialValues, profiles, profilesLoading = false, profilesError, onRetryProfiles, onSubmit, isSubmitting, kind = 'users' }: {
   isOpen: boolean; onClose: () => void; editingUser: RadiusUser | null; initialValues?: UserFormValues;
   profiles: RadiusProfile[]; onSubmit: (data: UserFormValues) => Promise<void>; isSubmitting: boolean; kind?: RegistryKind;
+  profilesLoading?: boolean; profilesError?: string; onRetryProfiles?: () => void;
 }) {
   const source = editingUser ?? initialValues;
   const [form, setForm] = useState(() => ({
@@ -86,7 +87,8 @@ export function UserConfigModal({ isOpen, onClose, editingUser, initialValues, p
           {tab === 'account' && <>
             <div className="grid gap-4 sm:grid-cols-2">{field('Username', 'username')}{field(editingUser ? 'New password (optional)' : 'Password', 'password')}{field('Full name', 'full_name')}{field('Department', 'department')}</div>
             <label className="block space-y-2 text-[11px] font-medium text-muted-foreground"><span>Comment</span><textarea aria-label="Comment" maxLength={200} value={form.comment} onChange={event => change('comment', event.target.value)} className={`${fieldClass} h-20 resize-y py-2`} /></label>
-            <div className="space-y-2"><label htmlFor="user-profile" className="text-[11px] font-medium text-muted-foreground">Access groups</label><div className="flex gap-2"><select id="user-profile" aria-label="Available access group" value={group} onChange={event => setGroup(event.target.value)} className={fieldClass}><option value="">Select a RADIUS profile</option>{profiles.filter(profile => !form.groups.includes(profile.name)).map(profile => <option key={profile.id} value={profile.name}>{profile.name}</option>)}</select><Button type="button" size="sm" variant="outline" disabled={!group} onClick={() => { change('groups', [...form.groups, group]); setGroup(''); }}>Assign</Button></div>
+            <div className="space-y-2"><label htmlFor="user-profile" className="text-[11px] font-medium text-muted-foreground">Access groups</label><div className="flex gap-2"><select id="user-profile" aria-label="Available access group" disabled={profilesLoading} value={group} onChange={event => setGroup(event.target.value)} className={fieldClass}><option value="">{profilesLoading ? 'Loading profiles…' : 'Select a RADIUS profile'}</option>{profiles.filter(profile => !form.groups.includes(profile.name)).map(profile => <option key={profile.id} value={profile.name}>{profile.name}</option>)}</select><Button type="button" size="sm" variant="outline" disabled={!group || profilesLoading} onClick={() => { change('groups', [...form.groups, group]); setGroup(''); }}>Assign</Button></div>
+              {profilesError && <div role="status" className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>{profilesError}</span>{onRetryProfiles && <Button type="button" size="sm" variant="outline" onClick={onRetryProfiles}>Retry profiles</Button>}</div>}
               <div className="flex min-h-9 flex-wrap gap-2">{form.groups.length ? form.groups.map(name => <Button key={name} type="button" size="sm" variant="secondary" aria-label={`Remove group ${name}`} onClick={() => change('groups', form.groups.filter(value => value !== name))}>{name}<Close size={12} /></Button>) : <p className="text-[11px] text-muted-foreground">No explicit groups assigned.</p>}</div>
             </div>
             <label className="flex items-center gap-2 text-[12px] text-foreground-secondary"><input type="checkbox" checked={form.is_active} onChange={event => change('is_active', event.target.checked)} />Account enabled for authorization</label>

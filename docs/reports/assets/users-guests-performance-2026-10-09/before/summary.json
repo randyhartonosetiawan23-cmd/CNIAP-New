@@ -1,0 +1,14 @@
+{
+  "mode": "before",
+  "accountRows": 3556,
+  "guestRows": 719,
+  "captures": 12,
+  "slowFixture": {
+    "firstRowsMs": 6820,
+    "fullRowsMs": 6872,
+    "partialVisible": false,
+    "fullRegistryDelayMs": 2000,
+    "profileDelayMs": 5000
+  },
+  "discrepancies": []
+}

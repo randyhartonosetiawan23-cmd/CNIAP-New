@@ -159,6 +159,9 @@ interface DataTableProps<T> {
  minRows?: number;
  zebra?: boolean;
  createLabel?: string;
+ tableLayout?: 'auto' | 'fixed';
+ actionsWidth?: number;
+ preservePageOnRefresh?: boolean;
 }
 
 export function DataTable<T extends { id: number | string }>({
@@ -198,6 +201,9 @@ export function DataTable<T extends { id: number | string }>({
  minRows = 10,
  zebra = true,
  createLabel = "Add Node",
+ tableLayout = 'auto',
+ actionsWidth = 110,
+ preservePageOnRefresh = false,
 }: DataTableProps<T>) {
  const [sorting, setSorting] = useState<SortingState>([]);
  const [globalFilter, setGlobalFilter] = useState('');
@@ -428,7 +434,7 @@ export function DataTable<T extends { id: number | string }>({
  )}
  </div>
  ),
- size: 110,
+  size: actionsWidth,
  meta: {
  align: 'center'
  }
@@ -436,7 +442,7 @@ export function DataTable<T extends { id: number | string }>({
  }
 
  return baseCols;
- }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, isClientSide]);
+ }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, actionsWidth, isClientSide]);
 
  // eslint-disable-next-line react-hooks/incompatible-library
  const table = useReactTable({
@@ -457,7 +463,8 @@ export function DataTable<T extends { id: number | string }>({
  getSortedRowModel: getSortedRowModel(),
  getFilteredRowModel: getFilteredRowModel(),
  getPaginationRowModel: isClientSide ? getPaginationRowModel() : undefined,
- manualPagination: !isClientSide,
+  manualPagination: !isClientSide,
+  autoResetPageIndex: preservePageOnRefresh ? false : undefined,
  // [2026-05-19] engineer@sistem.id
  // CHANGE : Changed pageCount default override fallback from -1 to undefined for client-side mode.
  // REASON : Passing -1 explicitly overrides TanStack's internally calculated pageCount, causing table.getPageCount() to return -1 and hiding all page navigation controls that rely on pageCount > 1.
@@ -465,7 +472,13 @@ export function DataTable<T extends { id: number | string }>({
  // REF : none
   pageCount: !isClientSide && totalCount !== undefined ? Math.ceil(totalCount / pageSize) : undefined,
  enableRowSelection: enableRowSelection,
- });
+  });
+
+  useEffect(() => {
+    if (!preservePageOnRefresh || !isClientSide) return;
+    const maximum = Math.max(0, table.getPageCount() - 1);
+    setPagination(current => current.pageIndex > maximum ? { ...current, pageIndex: maximum } : current);
+  }, [data, table, isClientSide, preservePageOnRefresh]);
 
  // [2026-05-10] engineer@sistem.id
  // CHANGE : Hardened selection change effect with deep comparison and stable ref.
@@ -562,7 +575,7 @@ export function DataTable<T extends { id: number | string }>({
  REASON : Solves the horizontal clipping bug where table row background colors (zebra striping) cut off at the viewport boundary when columns overflowed.
  IMPACT : DataTable.tsx responsive layout and background spanning
  REF : NOC-TABLE-CLIPPING-FIX */}
- <table className="w-full min-w-full text-sm text-left border-collapse">
+ <table className="w-full min-w-full text-sm text-left border-collapse" style={{ tableLayout }}>
  <thead className={cn(
  "bg-surface-1 border-b border-border",
  stickyHeader && "sticky top-0 z-10"

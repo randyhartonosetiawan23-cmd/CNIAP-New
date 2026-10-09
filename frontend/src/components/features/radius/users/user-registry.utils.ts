@@ -71,7 +71,7 @@ export function validateUserForm(values: UserFormValues, editing: boolean, kind:
 export function exportRegistryCsv(users: RadiusUser[], kind: RegistryKind): void {
   const scoped = kind === 'guests' ? users.filter(user => isGuestAccount(user.username)) : users;
   downloadSessionCsv(`radius-${kind}-visible-${new Date().toISOString().slice(0, 10)}.csv`,
-    ['username', 'full_name', 'department', 'comment', 'is_active', 'groups', 'active_sessions', 'total_usage_30d'],
+    ['username', 'full_name', 'department', 'comment', 'is_active', 'groups', 'open_accounting_sessions', 'monthly_usage_bytes'],
     scoped.map(user => [user.username, user.full_name, user.department, user.comment, user.is_active,
       (user.groups ?? []).join(';'), user.active_sessions, user.total_usage_30d]));
 }

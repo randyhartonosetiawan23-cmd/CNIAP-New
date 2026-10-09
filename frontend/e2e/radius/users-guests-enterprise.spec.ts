@@ -22,7 +22,11 @@ async function setup(page: Page, options: { users?: RadiusUser[]; readOnly?: boo
       if (path.endsWith('/guest_ccdd') && method === 'PATCH') return route.fulfill({ status: 500, json: { detail: 'Fixture batch failure' } });
       return route.fulfill({ json: { data: { status: 'success' } } });
     }
-    if (path.endsWith('/radius/users')) return route.fulfill(failRegistry ? { status: 503, json: { detail: 'Unavailable' } } : { json: options.users ?? sample });
+    if (path.endsWith('/radius/users')) {
+      const params = new URL(route.request().url()).searchParams;
+      const all = (options.users ?? sample).filter(user => !params.get('q') || user.username.includes(params.get('q')!));
+      return route.fulfill(failRegistry ? { status: 503, json: { detail: 'Unavailable' } } : { json: all.slice(0, Number(params.get('limit') ?? 100)) });
+    }
     if (path.endsWith('/guest-profiles')) return route.fulfill(options.readOnly ? { status: 403, json: { detail: 'Network administrator required' } } : { json: [{ id: 1, name: 'campus', is_active: true, bandwidth_profile: { id: 1, name: 'Campus 5M', upload_limit_bps: 1000000, download_limit_bps: 5000000, mikrotik_rate_limit: '1M/5M' } }] });
     if (path.endsWith('/radius/profiles')) return route.fulfill({ json: [{ id: 1, name: 'campus', is_active: true }] });
     if (path.endsWith('/portal/config')) return route.fulfill({ json: { enable_guest_access: true, guest_policy_mode: 'global', guest_radius_profile_id: 1, guest_password: 'fixture-password', enable_guest_cleanup: true, guest_retention_days: 7 } });
@@ -222,4 +226,47 @@ test('full-registry XLSX remains an explicitly labeled Users-only export', async
   expect((await pending).suggestedFilename()).toMatch(/\.xlsx$/); expect(exports).toBe(1);
   await page.goto('/cniap/radius/guests/');
   await expect(page.getByRole('button', { name: 'More export formats' })).toBeHidden();
+});
+
+test('realistic registry keeps all row actions visible and long metadata on one line', async ({ page }) => {
+  const users = Array.from({ length: 3555 }, (_, index) => ({ ...account(`enterprise_${String(index).padStart(4, '0')}`, index + 1),
+    department: index % 5 === 1 ? null : 'D4 - Pengembangan Produk Agroindustri and Extended Enterprise Operations',
+    full_name: index % 5 === 1 ? null : 'Long enterprise account display name for density verification',
+    created_by: 'guest-auto-registration', active_sessions: index % 150 === 0 ? 1 : 0 }));
+  await setup(page, { users });
+  await page.goto('/cniap/radius/users/');
+  await expect(page.getByText('3,555 accounts synchronized')).toBeVisible();
+  const first = page.getByRole('row').filter({ hasText: 'enterprise_0000' });
+  const action = first.getByRole('button', { name: 'Delete enterprise_0000' });
+  const bounds = await action.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const heights = await page.locator('tbody tr').evaluateAll(rows => rows.slice(0, 10).map(row => row.getBoundingClientRect().height));
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  await page.getByRole('spinbutton', { name: 'Go to page' }).fill('356');
+  await page.getByRole('spinbutton', { name: 'Go to page' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Inspect enterprise_3554' })).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh identity registry' }).click();
+  await expect(page.getByRole('button', { name: 'Refresh identity registry' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Inspect enterprise_3554' })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search RADIUS users' }).fill('enterprise_0000');
+  await expect(page.getByRole('button', { name: 'Inspect enterprise_0000' })).toBeVisible();
+});
+
+test('first useful page renders before a delayed full-registry response', async ({ page }) => {
+  await setup(page);
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const users = Array.from({ length: 3555 }, (_, index) => ({ ...account(`fast_${index}`, index + 1), active_sessions: 0 }));
+  await page.route('**/api/v1/radius/users?**', async route => {
+    const limit = Number(new URL(route.request().url()).searchParams.get('limit'));
+    if (limit === 10000) await held;
+    await route.fulfill({ json: users.slice(0, limit) });
+  });
+  await page.goto('/cniap/radius/users/');
+  await expect(page.getByRole('button', { name: 'Inspect fast_0' })).toBeVisible();
+  await expect(page.getByText('Loading remaining accounts…')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export identities' })).toBeDisabled();
+  release();
+  await expect(page.getByText('3,555 accounts synchronized')).toBeVisible();
 });

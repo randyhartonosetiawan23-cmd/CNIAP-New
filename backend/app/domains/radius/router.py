@@ -2089,11 +2089,12 @@ async def read_radius_users(
     """List Radius Users.
     Note: Since Radius users are distributed across tables, we list distinct usernames from RadCheck.
     """
-    stmt = select(distinct(RadCheck.username)).offset(skip).limit(limit)
+    stmt = select(distinct(RadCheck.username)).order_by(RadCheck.username).offset(skip).limit(limit)
     if q:
         stmt = (
             select(distinct(RadCheck.username))
             .where(RadCheck.username.contains(q))
+            .order_by(RadCheck.username)
             .offset(skip)
             .limit(limit)
         )

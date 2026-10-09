@@ -627,6 +627,30 @@ class RadiusService:
     # ------------------------------------------------------------------
     # UPDATE USER
     # ------------------------------------------------------------------
+    async def _get_open_session_counts(
+        self,
+        session: AsyncSession,
+        usernames: list[str],
+    ) -> dict[str, int]:
+        """Count open accounting in one query, matching the session registry.
+
+        The former Redis DB-1 projection was empty on the live host and issued
+        one SCARD round-trip per user. Other Redis projections also contained
+        stale sessions; changing the Redis database alone is not a valid fix.
+        """
+        if not usernames:
+            return {}
+        statement = (
+            select(RadAcct.username, func.count())
+            .where(
+                RadAcct.acctstoptime.is_(None),  # type: ignore[union-attr]
+                RadAcct.username.in_(usernames),  # type: ignore[union-attr]
+            )
+            .group_by(RadAcct.username)
+        )
+        result = await _exec_raw(session, statement)
+        return {username: int(count) for username, count in result.all()}
+
     async def get_users_details_bulk(
         self,
         session: AsyncSession,
@@ -643,34 +667,7 @@ class RadiusService:
 
         bulk_usage = await quota_service.get_bulk_usage_metrics(session, usernames)
 
-        # Real-time active session counts from Redis
-        session_counts: dict[str, int] = {}
-        try:
-            import ssl
-
-            import redis.asyncio as redis
-
-            from app.core.config import settings
-
-            redis_url = str(settings.redis_uri).rsplit("/", 1)[0] + "/1"
-            ssl_params = {}
-            if settings.REDIS_SSL:
-                cert_dir = settings.REDIS_CERT_DIR
-                ssl_params = {
-                    "ssl_certfile": f"{cert_dir}/client.crt",
-                    "ssl_keyfile": f"{cert_dir}/client.key",
-                    "ssl_ca_certs": f"{cert_dir}/ca.crt",
-                    "ssl_cert_reqs": ssl.CERT_REQUIRED,
-                    "ssl_check_hostname": False,
-                }
-
-            r = await redis.from_url(redis_url, decode_responses=True, **ssl_params)
-            async with r:
-                for u in usernames:
-                    count = await r.scard(f"radius:user_sessions:{u}")
-                    session_counts[u] = count
-        except Exception:
-            logger.warning("radius.bulk_fetch.redis_error", usernames=len(usernames))
+        session_counts = await self._get_open_session_counts(session, usernames)
 
         logger.info("radius.get_users_details_bulk.start", count=len(usernames))
 

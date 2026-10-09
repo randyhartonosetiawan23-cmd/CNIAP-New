@@ -128,13 +128,13 @@ export interface NasDnsForensics {
 /**
  * List Radius Users (backend accepts `q` for search, not `search`)
  */
-export async function getRadiusUsers(params?: { q?: string; skip?: number; limit?: number }) {
+export async function getRadiusUsers(params?: { q?: string; skip?: number; limit?: number; signal?: AbortSignal }) {
     const searchParams = new URLSearchParams();
     if (params?.q) searchParams.set("q", params.q);
     if (params?.skip) searchParams.set("skip", params.skip.toString());
     if (params?.limit) searchParams.set("limit", params.limit.toString());
 
-    return apiFetch<RadiusUser[]>(`/radius/users?${searchParams}`);
+    return apiFetch<RadiusUser[]>(`/radius/users?${searchParams}`, { signal: params?.signal });
 }
 
 /**
