@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useOperationalQuery } from '@/hooks/useOperationalQuery';
 import { getCoALogs, type CoAAudit } from '@/services/radius-api';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
@@ -32,14 +32,12 @@ export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = fal
   const [filterOpen, setFilterOpen] = useState(false);
   const [detail, setDetail] = useState<SessionRecord | null>(null);
   useEffect(() => { const timer = window.setTimeout(() => setDebouncedUser(userFilter.trim()), 300); return () => window.clearTimeout(timer); }, [userFilter]);
-  const { data: logs = EMPTY_LOGS, isLoading, isFetching, error, refetch, dataUpdatedAt } = useQuery({
-    queryKey: ['radius', 'coa-logs', { username: username || debouncedUser, nasIp, year, month, limit: loadedLimit }],
-    queryFn: async () => {
-      const result = await getCoALogs({ username: username || debouncedUser || undefined, year: year === 'all' ? undefined : Number(year), month: month === 'all' ? undefined : Number(month), limit: loadedLimit });
+  const { data: logs = EMPTY_LOGS, isLoading, isFetching, error, refetch, dataUpdatedAt } = useOperationalQuery(
+    ['coa-audit', username || debouncedUser || '', nasIp || '', year, month, String(loadedLimit)], 'audit:read', async signal => {
+      const result = await getCoALogs({ username: username || debouncedUser || undefined, year: year === 'all' ? undefined : Number(year), month: month === 'all' ? undefined : Number(month), limit: loadedLimit, signal });
       if (!Array.isArray(result)) throw new Error('The audit service returned an invalid record list.');
       return result;
-    }, enabled: canRead && !authLoading, refetchInterval: 30_000,
-  });
+    }, { enabled: canRead && !authLoading, interval: 30_000 });
   const visibleLogs = useMemo(() => logs.filter((log) => (!nasIp || log.nas_ip === nasIp) && (status === 'all' || log.status === status)), [logs, nasIp, status]);
   const filterPending = !username && userFilter.trim() !== debouncedUser;
   const snapshot = useMemo(() => ({ records: visibleLogs, fetching: isFetching || filterPending, error, updatedAt: dataUpdatedAt }), [visibleLogs, isFetching, filterPending, error, dataUpdatedAt]);

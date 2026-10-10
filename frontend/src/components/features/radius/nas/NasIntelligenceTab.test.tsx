@@ -4,11 +4,14 @@
 // IMPACT  : NAS detail Analytics tab data-truthfulness contract.
 // REF     : NAS-UI-POLISH-2026-09-20
 
-import { render, screen } from '@testing-library/react';
+import { render as renderBase, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { NasRow } from '../nas-inventory.types';
 import { NasIntelligenceTab } from './NasIntelligenceTab';
+const render=(view:ReactNode)=>renderBase(<MemoryRouter>{view}</MemoryRouter>);
 
 vi.mock('@/components/widgets/analytics/TrafficTrendChart', () => ({
   TrafficTrendChart: () => <div>Traffic chart</div>,
@@ -38,5 +41,11 @@ describe('NasIntelligenceTab telemetry truthfulness', () => {
     expect(screen.getByText('Fleet-wide CoA success (24h)')).toBeInTheDocument();
     expect(screen.getByText('Fleet-wide avg CoA latency (24h)')).toBeInTheDocument();
     expect(screen.queryByText('Live Telemetry')).toBeNull();
+  });
+  it('distinguishes denied audit access and a zero-sample aggregate from genuine zero latency',()=>{
+    const{unmount}=render(<NasIntelligenceTab liveNas={{id:7,nasname:'192.0.2.7'}as NasRow} coaMetrics={{total:0,success_rate:0,avg_latency_ms:0}} />);
+    expect(screen.queryByText('0ms')).toBeNull();expect(screen.getAllByText('No sample').length).toBeGreaterThanOrEqual(2);unmount();
+    render(<NasIntelligenceTab liveNas={{id:7,nasname:'192.0.2.7'}as NasRow} canReadCoA={false} />);
+    expect(screen.getAllByText('Audit access required')).toHaveLength(2);
   });
 });

@@ -11,7 +11,7 @@
 // REF     : UI-AUDIT-ORPHAN-ROUTES-2026-09-16
 
 import { describe, expect, it } from 'vitest';
-import { flattenNavigationCommands, NAVIGATION_CONFIG, resolveNavigationRole } from './navigation';
+import { filterNavigationSections, flattenNavigationCommands, NAVIGATION_CONFIG, resolveNavigationRole } from './navigation';
 
 describe('resolveNavigationRole', () => {
   it('preserves the finance role for billing navigation', () => {
@@ -35,5 +35,22 @@ describe('monitoring navigation', () => {
     const networkMap = commands.find(({ item }) => item.path === '/network-map');
 
     expect(networkMap?.item.featureFlag).toBe('ui.geo_map');
+  });
+});
+
+describe('Operational permission discoverability',()=>{
+  it('exposes permitted RADIUS pages to an operator regardless of historical admin-only menu roles',()=>{
+    const commands=flattenNavigationCommands(filterNavigationSections(NAVIGATION_CONFIG,'operator',()=>true,permission=>permission==='radius:read'));
+    const paths=commands.map(({item})=>item.path);
+    for(const path of ['/radius','/radius/nas','/radius/sessions','/radius/users','/radius/guests','/radius/profiles'])expect(paths).toContain(path);
+    expect(paths).not.toContain('/policy');expect(paths).not.toContain('/monitoring/router-bandwidth');
+  });
+  it('hides permission-denied operational routes even from a broad navigation-role alias',()=>{
+    const paths=flattenNavigationCommands(filterNavigationSections(NAVIGATION_CONFIG,'admin',()=>true,()=>false)).map(({item})=>item.path);
+    expect(paths).not.toContain('/radius/nas');expect(paths).not.toContain('/policy');
+  });
+  it('preserves unrelated finance navigation while gating operational pages',()=>{
+    const paths=flattenNavigationCommands(filterNavigationSections(NAVIGATION_CONFIG,'finance',()=>true,()=>false)).map(({item})=>item.path);
+    expect(paths).toContain('/billing');expect(paths).not.toContain('/radius');
   });
 });

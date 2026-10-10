@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useSearchParams } from '@/lib/next-compat';
+import { useWorkspaceLocation } from '@/hooks/useWorkspaceLocation';
 import { useOperationalQuery } from '@/hooks/useOperationalQuery';
 import { radiusWorkspaceApi as api } from '@/services/radius-workspace-api';
 import { RegistryPageHeader } from '@/components/ui/RegistryPageHeader';
@@ -23,8 +23,15 @@ export default function RouterBandwidthPage() {
 }
 
 function RouterBandwidth() {
-  const params = useSearchParams();
-  const [selectedHost, setSelectedHost] = useState(params.get('host') ?? ''), [period, setPeriod] = useState('24h'), [tab,setTab] = useState('physical'), [search,setSearch] = useState(''), [filterOpen,setFilterOpen] = useState(false);
+  const { params, update } = useWorkspaceLocation();
+  const selectedHost = params.get('host') ?? '', rawPeriod = params.get('period') ?? '24h';
+  const period = ['1h','24h','7d','30d','365d'].includes(rawPeriod) ? rawPeriod : '24h';
+  const tab = params.get('view') === 'vlan' ? 'vlan' : 'physical', search = params.get('search') ?? '';
+  const [filterOpen,setFilterOpen] = useState(false);
+  const setSelectedHost = (value:string) => update({ host:value === 'unavailable' ? null : value });
+  const setPeriod = (value:string) => update({ period:value === '24h' ? null : value });
+  const setTab = (value:string) => update({ view:value === 'vlan' ? 'vlan' : null });
+  const setSearch = (value:string) => update({ search:value || null });
   const hosts = useOperationalQuery(['router-bandwidth','hosts'], 'monitoring:read', api.hosts);
   const host = selectedHost || hosts.data?.find(item => item.host === 'mikrotik-core' || item.name === 'mikrotik-core')?.hostid || hosts.data?.[0]?.hostid || '';
   const selected = hosts.data?.find(item => item.hostid === host);
@@ -47,7 +54,7 @@ function RouterBandwidth() {
       {title:'Recorded points',value:report.data ? sampleCount : '—',icon:<ChartLine size={16} />,loading:report.isLoading,description:`${tab} · directional points`},
       {title:'Observation window',value:period,icon:<Time size={16} />,description:'Selected source period'},
     ]} />
-    <SessionTableToolbar title="Interface analytics" summary={`${matching.length} matching · ${current.length} loaded series`} search={search} searchLabel="Search router interfaces" placeholder="Search interface name…" onSearch={setSearch} filterCount={filterCount} hasFilters={!!search || !!filterCount} onReset={() => {setSearch('');setSelectedHost('');setPeriod('24h');}} filterOpen={filterOpen} onFilterOpen={setFilterOpen} filterDescription="Choose a source host and period. Interface search applies to loaded series in the selected view.">
+    <SessionTableToolbar title="Interface analytics" summary={`${matching.length} matching · ${current.length} loaded series`} search={search} searchLabel="Search router interfaces" placeholder="Search interface name…" onSearch={setSearch} filterCount={filterCount} hasFilters={!!search || !!filterCount} onReset={() => update({ search:null,host:null,period:null })} filterOpen={filterOpen} onFilterOpen={setFilterOpen} filterDescription="Choose a source host and period. Interface search applies to loaded series in the selected view.">
       <SessionFilterSelect label="Source host" value={host || 'unavailable'} onChange={setSelectedHost} options={hosts.data?.length ? hosts.data.map(item => ({value:item.hostid,label:item.name || item.host})) : [{value:'unavailable',label:'No hosts loaded'}]} />
       <SessionFilterSelect label="Observation window" value={period} onChange={setPeriod} options={[['1h','Last hour'],['24h','Last 24 hours'],['7d','Last 7 days'],['30d','Last 30 days'],['365d','Last year']].map(([value,label]) => ({value,label}))} />
     </SessionTableToolbar>

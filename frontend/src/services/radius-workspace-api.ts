@@ -13,8 +13,9 @@ export const radiusWorkspaceApi = {
   devices: (username: string, signal: AbortSignal) => apiFetch<UserDevice[]>(`/radius/diagnostic/devices/${encodeURIComponent(username)}`, { signal }),
   domains: (username: string, granularity: string, signal: AbortSignal) => apiFetch<UserDomain[]>(`/radius/diagnostic/domains/${encodeURIComponent(username)}?granularity=${granularity}`, { signal }),
   accounting: async (username: string, signal: AbortSignal) => {
-    const params = new URLSearchParams({ username, limit: '200', offset: '0', start_date: new Date(Date.now() - 30 * 86400000).toISOString() });
+    const params = new URLSearchParams({ username, limit: '200', offset: '0' });
     const result = await apiFetch<{ items: (AccountingRecord & { radacctid?: number })[]; total: number }>(`/radius/accounting?${params}`, { signal });
+    if (!Array.isArray(result.items) || typeof result.total !== 'number') throw new Error('The accounting service returned an invalid paginated snapshot.');
     return { ...result, items: result.items.map(record => ({ ...record, id: record.radacctid ?? record.id })) };
   },
   profileAnalytics: (name: string, signal: AbortSignal) => apiFetch<{ profile_name: string; active_users: number; total_sessions: number; total_bytes: number }>(`/radius/profiles/${encodeURIComponent(name)}/analytics`, { signal }),

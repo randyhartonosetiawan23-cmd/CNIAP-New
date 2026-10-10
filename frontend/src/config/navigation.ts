@@ -198,17 +198,26 @@ export function resolveNavigationRole(user: NavigationUser | null | undefined): 
     return "viewer";
 }
 
-function hasAccess(item: NavItem, userRole: string): boolean {
+const OPERATIONAL_ROUTE_PERMISSIONS: Record<string, string> = {
+    '/radius': 'radius:read', '/radius/nas': 'radius:read', '/radius/sessions': 'radius:read',
+    '/radius/users': 'radius:read', '/radius/guests': 'radius:read', '/radius/profiles': 'radius:read',
+    '/policy': 'policy:read', '/monitoring/router-bandwidth': 'monitoring:read',
+};
+
+function hasAccess(item: NavItem, userRole: string, hasPermission?: (permission: string) => boolean): boolean {
+    const permission = OPERATIONAL_ROUTE_PERMISSIONS[item.path];
+    if (permission && hasPermission) return hasPermission(permission);
     return item.allowedRoles.includes("*") || item.allowedRoles.includes(userRole);
 }
 
 export function filterNavigationSections(
     sections: NavSection[],
     userRole: string,
-    isFeatureEnabled: (featureFlag: string) => boolean
+    isFeatureEnabled: (featureFlag: string) => boolean,
+    hasPermission?: (permission: string) => boolean,
 ): NavSection[] {
     const filterItem = (item: NavItem): NavItem | null => {
-        if (!hasAccess(item, userRole)) return null;
+        if (!hasAccess(item, userRole, hasPermission)) return null;
         if (item.featureFlag && !isFeatureEnabled(item.featureFlag)) return null;
 
         const children = item.children

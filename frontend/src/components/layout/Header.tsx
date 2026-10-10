@@ -72,7 +72,7 @@ import { cn } from "@/lib/utils";
 export default function Header() {
  const router = useRouter();
  const { isMobile, toggleSidebar, isTheaterMode, toggleTheaterMode } = useLayout();
- const { user } = useAuth();
+ const { user, hasPermission } = useAuth();
  const { isEnabled } = useFeatures();
  const userRole = resolveNavigationRole(user);
 
@@ -101,10 +101,11 @@ export default function Header() {
   const visibleSections = filterNavigationSections(
    NAVIGATION_CONFIG,
    userRole,
-   (flag) => isEnabled(flag as Parameters<typeof isEnabled>[0])
+   (flag) => isEnabled(flag as Parameters<typeof isEnabled>[0]),
+   hasPermission,
   );
   return flattenNavigationCommands(visibleSections);
- }, [isEnabled, userRole]);
+ }, [isEnabled, userRole, hasPermission]);
 
  const filtered = useMemo(() => {
   if (!query.trim()) return navigationItems.slice(0, 8);
@@ -137,7 +138,9 @@ export default function Header() {
   };
 
   const isNasPriority = prioritizeNas(query);
-  const dynamicItems = isNasPriority ? [nasSearchItem, userSearchItem] : [userSearchItem, nasSearchItem];
+   const accessiblePaths = new Set(navigationItems.map(({ item }) => item.path.split('?')[0]));
+   const dynamicItems = (isNasPriority ? [nasSearchItem, userSearchItem] : [userSearchItem, nasSearchItem])
+    .filter(({ item }) => accessiblePaths.has(item.path.split('?')[0]));
 
   return [...dynamicItems, ...matchedPages].slice(0, 6);
  }, [query, navigationItems]);

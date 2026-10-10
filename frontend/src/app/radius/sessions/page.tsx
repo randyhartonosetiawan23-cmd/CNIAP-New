@@ -15,6 +15,7 @@ import { SessionGatewayCell, SessionIdentityCell, SessionStatusBadge, SessionTim
 import { sessionTableFooter } from '@/components/features/radius/sessions/SessionTableFooter';
 import { ApiError } from '@/lib/api-client';
 import { useActiveSessions } from '@/hooks/useActiveSessions';
+import { useOperationalRefresh } from '@/hooks/useOperationalQuery';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -65,6 +66,7 @@ export default function SessionsPage() {
   const { showSuccess, showError } = useToast();
   const { confirmAction } = useConfirmAction();
   const queryClient = useQueryClient();
+  const refreshAudit = useOperationalRefresh('coa-audit', 'audit:read');
   const [mainTab, setMainTab] = useState<MainTab>('active');
   const [accParams, setAccParams] = useState<LogParams>(INITIAL_LOG_PARAMS);
   const [authParams, setAuthParams] = useState<LogParams & { reply: ReplyFilter }>({ ...INITIAL_LOG_PARAMS, reply: '' });
@@ -163,8 +165,8 @@ export default function SessionsPage() {
     else if (currentMainTab === 'history' && canRadiusRead) await accounting.refetch();
     else if (currentMainTab === 'auth' && canRadiusRead) await authentication.refetch();
     else if (currentMainTab === 'devices' && canDeviceRead) await hardware.refetch();
-    else if (currentMainTab === 'audit' && canAuditRead) await queryClient.invalidateQueries({ queryKey: ['radius', 'coa-logs'] });
-  }, [currentMainTab, canRadiusRead, canDeviceRead, canAuditRead, active, accounting, authentication, hardware, queryClient]);
+    else if (currentMainTab === 'audit' && canAuditRead) await refreshAudit();
+  }, [currentMainTab, canRadiusRead, canDeviceRead, canAuditRead, active, accounting, authentication, hardware, refreshAudit]);
 
   const handleCleanup = () => {
     if (!canRadiusWrite || !canRadiusRead) return;

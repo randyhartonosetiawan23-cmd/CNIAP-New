@@ -22,7 +22,7 @@ export function OperationalTabs({ tabs, active, onChange, children }: { tabs: { 
     if (!['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) return;
     event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
     onChange(tabs[next].key); document.getElementById(`${id}-tab-${tabs[next].key}`)?.focus();
-  }} className={`h-9 max-w-full border px-3 text-[11px] font-semibold ${active === tab.key ? 'border-border-strong bg-surface-highlight text-foreground' : 'border-transparent text-muted-foreground hover:border-border hover:bg-surface-0'}`}>{tab.label}</Button>)}</div><section id={`${id}-panel-${active}`} role="tabpanel" aria-labelledby={`${id}-tab-${active}`} tabIndex={0} className="min-w-0">{children}</section></>;
+  }} className={`h-9 max-w-full border px-3 text-[11px] font-semibold ${active === tab.key ? 'border-border-strong bg-surface-highlight text-foreground' : 'border-transparent text-muted-foreground hover:border-border hover:bg-surface-0'}`}>{tab.label}</Button>)}</div>{tabs.map(tab => <section key={tab.key} id={`${id}-panel-${tab.key}`} role="tabpanel" aria-labelledby={`${id}-tab-${tab.key}`} tabIndex={0} hidden={active !== tab.key} className="min-w-0">{active === tab.key ? children : null}</section>)}</>;
 }
 
 export function OperationalFacts({ values }: { values: { label: string; value: ReactNode }[] }) {

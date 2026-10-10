@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from '@/lib/next-compat';
+import { useRouter } from '@/lib/next-compat';
+import { useWorkspaceLocation } from '@/hooks/useWorkspaceLocation';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -35,12 +36,13 @@ export default function RadiusProfilesPage() {
 }
 
 function ProfilesWorkspace({ canWrite }: { canWrite: boolean }) {
-  const router = useRouter(), params = useSearchParams();
+  const router = useRouter(), { params, update } = useWorkspaceLocation();
   const { showSuccess, showError } = useToast(), { confirmDelete } = useConfirmAction();
-  const [activeTab, setActiveTab] = useState<'groups' | 'qos'>(params.get('view') === 'qos' ? 'qos' : 'groups');
+  const activeTab = params.get('view') === 'qos' ? 'qos' : 'groups';
+  const urlSearch = params.get('search') ?? '';
   const [cadence, setCadence] = useState<'30' | '45' | '60'>('30');
-  const [profileFilters, setProfileFilters] = useState<ProfileFilters>({ ...DEFAULT_PROFILE_FILTERS, query: params.get('search') ?? '' });
-  const [bandwidthFilters, setBandwidthFilters] = useState<BandwidthFilters>(DEFAULT_BANDWIDTH_FILTERS);
+  const [profileFilters, setProfileFilters] = useState<ProfileFilters>({ ...DEFAULT_PROFILE_FILTERS, query: activeTab === 'groups' ? urlSearch : '' });
+  const [bandwidthFilters, setBandwidthFilters] = useState<BandwidthFilters>({ ...DEFAULT_BANDWIDTH_FILTERS, query: activeTab === 'qos' ? urlSearch : '' });
   const [filterOpen, setFilterOpen] = useState(false);
   const [editor, setEditor] = useState<{ kind: 'profile'; record: RadiusProfile | null } | { kind: 'bandwidth'; record: BandwidthProfile | null } | null>(null);
   const [inspection, setInspection] = useState<RadiusProfile | BandwidthProfile | null>(null);
@@ -48,8 +50,8 @@ function ProfilesWorkspace({ canWrite }: { canWrite: boolean }) {
   const profileQuery = useOperationalQuery(['radius-profiles'], 'radius:read', readProfiles, { interval: mutation.isPending ? false : Number(cadence) * 1000 });
   const bandwidthQuery = useOperationalQuery(['bandwidth-profiles'], 'radius:read', readBandwidth, { interval: mutation.isPending ? false : Number(cadence) * 1000 });
   const profiles = profileQuery.data ?? EMPTY_PROFILES, bandwidth = bandwidthQuery.data ?? EMPTY_BANDWIDTH;
-  const matchingProfiles = useMemo(() => filterProfiles(profiles, profileFilters), [profiles, profileFilters]);
-  const matchingBandwidth = useMemo(() => filterBandwidth(bandwidth, bandwidthFilters), [bandwidth, bandwidthFilters]);
+  const matchingProfiles = useMemo(() => filterProfiles(profiles, { ...profileFilters, query: activeTab === 'groups' ? urlSearch : profileFilters.query }), [profiles, profileFilters, activeTab, urlSearch]);
+  const matchingBandwidth = useMemo(() => filterBandwidth(bandwidth, { ...bandwidthFilters, query: activeTab === 'qos' ? urlSearch : bandwidthFilters.query }), [bandwidth, bandwidthFilters, activeTab, urlSearch]);
   const selectedQuery = activeTab === 'groups' ? profileQuery : bandwidthQuery;
   const busy = mutation.isPending;
   const healthy = selectedQuery.isError || (activeTab === 'groups' && bandwidthQuery.isError) ? false : selectedQuery.dataUpdatedAt ? true : null;
@@ -57,7 +59,9 @@ function ProfilesWorkspace({ canWrite }: { canWrite: boolean }) {
   const count = activeTab === 'groups' ? matchingProfiles.length : matchingBandwidth.length;
   const total = activeTab === 'groups' ? profiles.length : bandwidth.length;
   const filterCount = activeTab === 'groups' ? Number(!!profileFilters.statuses.length) + Number(profileFilters.withQos != null) : Number(!!bandwidthFilters.priorities.length) + Number(bandwidthFilters.hasBurst != null) + Number(bandwidthFilters.minDownload != null || bandwidthFilters.maxDownload != null);
-  const search = activeTab === 'groups' ? profileFilters.query : bandwidthFilters.query;
+  const search = urlSearch;
+  const changeSearch = (query: string) => { if (activeTab === 'groups') setProfileFilters(previous => ({ ...previous, query })); else setBandwidthFilters(previous => ({ ...previous, query })); update({ search: query || null }); };
+  const resetFilters = () => { if (activeTab === 'groups') setProfileFilters(DEFAULT_PROFILE_FILTERS); else setBandwidthFilters(DEFAULT_BANDWIDTH_FILTERS); update({ search: null }); };
   const refresh = () => { if (!busy) { void profileQuery.refetch(); void bandwidthQuery.refetch(); } };
   const saveProfile = async (value: RadiusProfileCreate) => {
     if (editor?.kind !== 'profile') throw new Error('Select a profile editor first.');
@@ -76,13 +80,17 @@ function ProfilesWorkspace({ canWrite }: { canWrite: boolean }) {
       catch (failure) { showError('Delete failed', failure instanceof Error ? failure.message : 'The record could not be removed.'); }
     }, kind === 'profile' ? 'Assigned users will be affected. Review those assignments before removing this profile.' : 'A template referenced by a service profile cannot be removed.');
   };
-  const switchTab = (value: 'groups' | 'qos') => { setActiveTab(value); setFilterOpen(false); };
+  const switchTab = (value: 'groups' | 'qos') => {
+    if (value === activeTab) { setFilterOpen(false); return; }
+    if (activeTab === 'groups') setProfileFilters(previous => ({ ...previous, query: urlSearch })); else setBandwidthFilters(previous => ({ ...previous, query: urlSearch }));
+    update({ view: value === 'qos' ? 'qos' : null, search: value === 'groups' ? profileFilters.query || null : bandwidthFilters.query || null }); setFilterOpen(false);
+  };
   return <div className="session-workspace flex min-h-screen min-w-0 flex-col gap-0 overflow-hidden bg-surface-0 text-foreground">
     <ProfileControlHeader activeTab={activeTab} onAdd={() => setEditor(activeTab === 'groups' ? { kind: 'profile', record: null } : { kind: 'bandwidth', record: null })} onRefresh={refresh} healthy={healthy} lastSync={lastSync} refreshing={profileQuery.isFetching || bandwidthQuery.isFetching || busy} canWrite={canWrite} cadence={cadence} onCadence={setCadence} disabled={busy} />
     <main className="min-w-0 flex-1 bg-surface-0">
       <section className="border-b border-border bg-surface-0">{activeTab === 'groups' ? <ProfileObservabilityGrid profiles={profiles} loading={profileQuery.isLoading} available={profileQuery.data != null} /> : <BandwidthObservabilityGrid profiles={bandwidth} loading={bandwidthQuery.isLoading} available={bandwidthQuery.data != null} />}</section>
       <div className="min-w-0 bg-surface-0">
-        <SessionTableToolbar title={activeTab === 'groups' ? 'Service profiles' : 'QoS templates'} summary={`${count} matching · ${total} loaded`} search={search} searchLabel={activeTab === 'groups' ? 'Search service profiles' : 'Search QoS templates'} placeholder={activeTab === 'groups' ? 'Search name, description, or vendor settings…' : 'Search template name or description…'} onSearch={query => activeTab === 'groups' ? setProfileFilters(previous => ({ ...previous, query })) : setBandwidthFilters(previous => ({ ...previous, query }))} filterCount={filterCount} hasFilters={!!search || filterCount > 0} onReset={() => activeTab === 'groups' ? setProfileFilters(DEFAULT_PROFILE_FILTERS) : setBandwidthFilters(DEFAULT_BANDWIDTH_FILTERS)} filterOpen={filterOpen} onFilterOpen={setFilterOpen} filterDescription="Filters apply to the loaded configuration snapshot." disabled={busy}>
+        <SessionTableToolbar title={activeTab === 'groups' ? 'Service profiles' : 'QoS templates'} summary={`${count} matching · ${total} loaded`} search={search} searchLabel={activeTab === 'groups' ? 'Search service profiles' : 'Search QoS templates'} placeholder={activeTab === 'groups' ? 'Search name, description, or vendor settings…' : 'Search template name or description…'} onSearch={changeSearch} filterCount={filterCount} hasFilters={!!search || filterCount > 0} onReset={resetFilters} filterOpen={filterOpen} onFilterOpen={setFilterOpen} filterDescription="Filters apply to the loaded configuration snapshot." disabled={busy}>
           {activeTab === 'groups' ? <>
             <SessionFilterSelect label="Profile status" value={profileFilters.statuses[0] ?? 'all'} onChange={value => setProfileFilters(previous => ({ ...previous, statuses: value === 'all' ? [] : [value as 'active' | 'disabled'] }))} options={[all, { value: 'active', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }]} />
             <SessionFilterSelect label="QoS assignment" value={profileFilters.withQos == null ? 'all' : String(profileFilters.withQos)} onChange={value => setProfileFilters(previous => ({ ...previous, withQos: value === 'all' ? null : value === 'true' }))} options={[all, { value: 'true', label: 'Linked' }, { value: 'false', label: 'Unassigned' }]} />

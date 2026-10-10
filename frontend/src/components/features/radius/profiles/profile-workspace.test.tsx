@@ -45,6 +45,13 @@ describe('Profile/QoS edit regressions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(onSubmit).toHaveBeenCalledOnce(); expect(onSubmit).toHaveBeenCalledWith(initial);
     expect(screen.getByRole('button', { name: 'Close editor' })).toBeDisabled();
+    for (const tab of screen.getAllByRole('tab')) expect(tab).toBeDisabled();
     finish(); await waitFor(() => expect(screen.getByRole('button', { name: 'Close editor' })).toBeEnabled());
+  });
+  it('links each editor tab to a persistent panel and keeps only active controls mounted',()=>{
+    render(<ProfileCreateModal isOpen initialData={newProfileValues()} isEditing={false} bwProfiles={[]} onSubmit={vi.fn()} onClose={vi.fn()} isSubmitting={false} />);
+    for(const tab of screen.getAllByRole('tab'))expect(document.getElementById(tab.getAttribute('aria-controls')!)).not.toBeNull();
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Identity');
+    fireEvent.click(screen.getByRole('tab',{name:'QoS & limits'}));expect(screen.getByRole('tabpanel')).toHaveAccessibleName('QoS & limits');expect(screen.queryByRole('textbox',{name:'Profile name'})).not.toBeInTheDocument();
   });
 });

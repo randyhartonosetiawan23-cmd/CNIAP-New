@@ -33,7 +33,7 @@ import { filterNavigationSections, NAVIGATION_CONFIG, resolveNavigationRole } fr
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Sidebar() {
- const { logout, user } = useAuth();
+ const { logout, user, hasPermission } = useAuth();
  const { isSidebarCollapsed, toggleSidebar, isMobile } = useLayout();
  const { isEnabled } = useFeatures();
  const pathname = usePathname();
@@ -45,9 +45,10 @@ export default function Sidebar() {
  () => filterNavigationSections(
  NAVIGATION_CONFIG,
  userRole,
- (featureFlag) => isEnabled(featureFlag as Parameters<typeof isEnabled>[0])
+ (featureFlag) => isEnabled(featureFlag as Parameters<typeof isEnabled>[0]),
+ hasPermission,
  ),
- [isEnabled, userRole]
+ [isEnabled, userRole, hasPermission]
  );
 
  const sidebarWidth = collapsed ? "w-[68px]" : "w-[200px]";

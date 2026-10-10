@@ -41,7 +41,7 @@ import { NavIcon } from "@/components/ui/icons";
 export function CommandMenu() {
  const [open, setOpen] = useState(false);
  const router = useRouter();
- const { logout, user } = useAuth();
+ const { logout, user, hasPermission } = useAuth();
  const { isEnabled } = useFeatures();
  const userRole = resolveNavigationRole(user);
 
@@ -49,11 +49,12 @@ export function CommandMenu() {
  const visibleSections = filterNavigationSections(
  NAVIGATION_CONFIG,
  userRole,
- (featureFlag) => isEnabled(featureFlag as Parameters<typeof isEnabled>[0])
+ (featureFlag) => isEnabled(featureFlag as Parameters<typeof isEnabled>[0]),
+ hasPermission,
  );
 
  return flattenNavigationCommands(visibleSections);
- }, [isEnabled, userRole]);
+ }, [isEnabled, userRole, hasPermission]);
 
  useEffect(() => {
  const down = (e: KeyboardEvent) => {

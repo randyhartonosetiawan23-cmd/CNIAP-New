@@ -439,7 +439,8 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
     isError: flowSummaryQueryFailed,
   } = useNasFlowSummary(detailNasId, 24, refreshIntervalMs, isAnalyticsTabActive);
  const { data: portStats, refetch: refetchPortStats } = useNasPortStats(detailNasId, 1, refreshIntervalMs, isPortStatsActive);
- const { data: coaMetrics } = useCoAMetrics(24, isAnalyticsTabActive);
+ const canReadCoA = hasPermission('audit:read');
+ const { data: coaMetrics } = useCoAMetrics(24, isAnalyticsTabActive && canReadCoA);
   const flowState: NasTelemetryChannelState = resolveFlowSummaryState(
     flowSummary?.state,
     flowSummaryQueryFailed,
@@ -1143,6 +1144,7 @@ export function NasDetailModal({ nas, onClose, nasList = [] }: NasDetailModalPro
    liveNas={liveNas}
    analytics={analytics}
    coaMetrics={coaMetrics}
+   canReadCoA={canReadCoA}
    flowSummary={flowSummary}
   />
    </div>

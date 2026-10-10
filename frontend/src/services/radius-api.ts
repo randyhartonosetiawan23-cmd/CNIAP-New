@@ -554,7 +554,8 @@ export async function getCoALogs(params?: {
     username?: string; 
     year?: number; 
     month?: number; 
-    limit?: number 
+    limit?: number;
+    signal?: AbortSignal;
 }) {
     const searchParams = new URLSearchParams();
     if (params?.username) searchParams.set("username", params.username);
@@ -562,7 +563,7 @@ export async function getCoALogs(params?: {
     if (params?.month) searchParams.set("month", params.month.toString());
     if (params?.limit) searchParams.set("limit", params.limit.toString());
 
-    return apiFetch<CoAAudit[]>(`/radius/sessions/coa-logs?${searchParams}`);
+    return apiFetch<CoAAudit[]>(`/radius/sessions/coa-logs?${searchParams}`, { signal: params?.signal });
 }
 
 /**
