@@ -1,202 +1,37 @@
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Standardized PolicyBuilderModal to use IBM Carbon icons (Security, Filter, Activity), unified 4px rounded corners, and premium winbox-style form elements.
-// REASON : Consistency with NAS registration and edit modals.
-// IMPACT : Policy Engine rule creation and modification builder modal.
-// REF : none
-
-import React, { useState } from 'react';
-import { Modal } from '@/components/ui/Modal';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { 
- Security as Shield,
- Filter,
- Activity
-} from '@/lib/icons/carbon';
-import type { 
- PolicyRule, 
- PolicyConditionGroup
-} from '@/services/policy-api';
+import { useRef, useState, type FormEvent } from 'react';
+import { RegistryEditorDialog, registryFieldClass } from '@/components/ui/RegistryEditorDialog';
+import type { PolicyRule, PolicyConditionGroup } from '@/services/policy-api';
 import { ConditionGroupUI } from './ConditionGroupUI';
+import { POLICY_SCOPES, POLICY_EFFECTS, parsePolicyActions, policySlug, rulePayload, validateRule } from './policy-workspace.utils';
 
-interface PolicyBuilderModalProps {
- isOpen: boolean;
- onClose: () => void;
- onSubmit: (data: Partial<PolicyRule>) => Promise<void>;
- initialData?: PolicyRule | null;
- isSubmitting: boolean;
+export function PolicyBuilderModal({ isOpen, onClose, onSubmit, initialData, isEditing = false, isSubmitting }: { isOpen: boolean; onClose: () => void; onSubmit: (value: Partial<PolicyRule>) => Promise<void>; initialData?: Partial<PolicyRule> | null; isEditing?: boolean; isSubmitting: boolean }) {
+  const [form, setForm] = useState<Partial<PolicyRule>>(() => ({ name: '', slug: '', description: '', scope: 'authorization', effect: 'permit', priority: 50, is_active: true, conditions: { operator: 'AND', rules: [] }, actions: [], valid_from: null, valid_until: null, tags: [], ...rulePayload(initialData ?? {}) }));
+  const [actions, setActions] = useState(JSON.stringify(initialData?.actions ?? [], null, 2)), [tags, setTags] = useState((initialData?.tags ?? []).join(', '));
+  const [dirty, setDirty] = useState(false), [slugEdited, setSlugEdited] = useState(!!initialData?.slug), [saving, setSaving] = useState(false), [error, setError] = useState(''); const lock = useRef(false);
+  const change = <K extends keyof PolicyRule>(key: K, value: PolicyRule[K]) => { setForm(previous => ({ ...previous, [key]: value })); setDirty(true); };
+  const save = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (lock.current || isSubmitting) return; setError('');
+    let values: Partial<PolicyRule>;
+    try { values = rulePayload({ ...form, actions: parsePolicyActions(actions), tags: tags.split(',').map(value => value.trim()).filter(Boolean) }); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Invalid action JSON.'); return; }
+    const validation = validateRule(values); if (validation) { setError(validation); return; }
+    lock.current = true; setSaving(true);
+    try { await onSubmit(values); setDirty(false); onClose(); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not save this rule.'); }
+    finally { lock.current = false; setSaving(false); }
+  };
+  const initial = initialData ?? {};
+  // Missing draft fields must use editor defaults, not undefined read projections.
+  const scope = form.scope ?? initial.scope ?? 'authorization', effect = form.effect ?? initial.effect ?? 'permit';
+  return <RegistryEditorDialog open={isOpen} title={isEditing ? `Edit policy rule: ${initialData?.name}` : 'Create policy rule'} description="Saving updates the registry and requests runtime cache/engine synchronization. Review the rule before saving." busy={isSubmitting || saving} dirty={dirty} error={error} onClose={onClose} onSubmit={event => void save(event)} submitLabel={isEditing ? 'Save rule' : 'Create rule'}>
+    <div className="grid gap-4 sm:grid-cols-2"><label className="block space-y-2 text-[11px] text-muted-foreground"><span>Rule name</span><input aria-label="Rule name" maxLength={100} value={form.name ?? ''} onChange={event => { const name = event.target.value; setForm(previous => ({ ...previous, name, ...(!slugEdited ? { slug: policySlug(name) } : {}) })); setDirty(true); }} className={registryFieldClass} /></label><label className="block space-y-2 text-[11px] text-muted-foreground"><span>Slug</span><input aria-label="Slug" maxLength={100} value={form.slug ?? ''} onChange={event => { change('slug', event.target.value); setSlugEdited(true); }} className={registryFieldClass} placeholder="lowercase-rule-identifier" /></label>
+      <label className="block space-y-2 text-[11px] text-muted-foreground"><span>Scope</span><select aria-label="Scope" value={scope} onChange={event => change('scope', event.target.value)} className={registryFieldClass}>{POLICY_SCOPES.map(value => <option key={value} value={value}>{value.replace('_', '-')}</option>)}</select></label><label className="block space-y-2 text-[11px] text-muted-foreground"><span>Effect</span><select aria-label="Effect" value={effect} onChange={event => change('effect', event.target.value)} className={registryFieldClass}>{POLICY_EFFECTS.map(value => <option key={value}>{value}</option>)}</select></label>
+      <label className="block space-y-2 text-[11px] text-muted-foreground"><span>Priority</span><input aria-label="Priority" type="number" min={1} max={999} step={1} value={form.priority ?? 50} onChange={event => change('priority', Number(event.target.value))} className={registryFieldClass} /></label><label className="block space-y-2 text-[11px] text-muted-foreground"><span>Description</span><input aria-label="Description" maxLength={255} value={form.description ?? ''} onChange={event => change('description', event.target.value)} className={registryFieldClass} /></label>
+    </div>
+    <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" checked={form.is_active ?? true} onChange={event => change('is_active', event.target.checked)} />Rule enabled</label>
+    <section className="space-y-3"><h3 className="text-[12px] font-semibold text-foreground">Conditions</h3><ConditionGroupUI group={form.conditions ?? { operator: 'AND', rules: [] }} onChange={(value: PolicyConditionGroup) => change('conditions', value)} isRoot /></section>
+    <label className="block space-y-2 text-[11px] text-muted-foreground"><span>Actions (JSON)</span><textarea aria-label="Actions (JSON)" value={actions} onChange={event => { setActions(event.target.value); setDirty(true); }} className={`${registryFieldClass} h-40 resize-y py-3 font-mono`} spellCheck={false} /><span className="block">Use supported action objects; existing actions are preserved unless edited.</span></label>
+    <div className="grid gap-4 sm:grid-cols-2">{(['valid_from', 'valid_until'] as const).map((key, index) => <label key={key} className="block space-y-2 text-[11px] text-muted-foreground"><span>{index === 0 ? 'Valid from (ISO timestamp)' : 'Valid until (ISO timestamp)'}</span><input aria-label={index === 0 ? 'Valid from (ISO timestamp)' : 'Valid until (ISO timestamp)'} value={form[key] ?? ''} onChange={event => change(key, event.target.value || null)} className={registryFieldClass} placeholder="Optional · 2026-10-09T00:00:00Z" /></label>)}</div>
+    <label className="block space-y-2 text-[11px] text-muted-foreground"><span>Tags</span><input aria-label="Tags" value={tags} onChange={event => { setTags(event.target.value); setDirty(true); }} className={registryFieldClass} placeholder="Comma-separated lowercase tags" /></label>
+  </RegistryEditorDialog>;
 }
-
-export const PolicyBuilderModal: React.FC<PolicyBuilderModalProps> = ({
- isOpen,
- onClose,
- onSubmit,
- initialData,
- isSubmitting
-}) => {
- const [formData, setFormData] = useState<Partial<PolicyRule>>({
- name: '',
- description: '',
- scope: 'authorization',
- effect: 'permit',
- priority: 100,
- is_active: true,
- conditions: {
- operator: 'AND',
- rules: []
- },
- actions: []
- });
-
- const [prevInitialData, setPrevInitialData] = useState(initialData);
- const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
-
- if (isOpen && (initialData !== prevInitialData || isOpen !== prevIsOpen)) {
- setPrevInitialData(initialData);
- setPrevIsOpen(isOpen);
- setFormData(initialData || {
- name: '',
- description: '',
- scope: 'authorization',
- effect: 'permit',
- priority: 100,
- is_active: true,
- conditions: {
- operator: 'AND',
- rules: []
- },
- actions: []
- });
- }
- 
- if (!isOpen && prevIsOpen) {
- setPrevIsOpen(false);
- }
-
- const handleFormSubmit = async (e: React.FormEvent) => {
- e.preventDefault();
- if (!formData.name?.trim()) return;
- await onSubmit(formData);
- };
-
- const scopeHint =
- formData.scope === 'authorization'
- ? 'Triggered before access is granted.'
- : formData.scope === 'accounting'
- ? 'Triggered on accounting events (start/stop/interim).'
- : formData.scope === 'coa'
- ? 'Triggered during CoA/change events.'
- : 'Triggered after successful authentication.';
-
- const updateConditions = (newConditions: PolicyConditionGroup) => {
- setFormData({ ...formData, conditions: newConditions });
- };
-
- return (
- <Modal
- isOpen={isOpen}
- onClose={onClose}
- title={initialData ? "Edit Security Policy" : "Build New Policy Rule"}
- size="2xl"
- >
- <form onSubmit={handleFormSubmit} className="space-y-8">
- {/* 1. Basic Metadata */}
- <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
- <div className="space-y-4">
- <h4 className="text-xs font-bold text-zinc-500 tracking-widest flex items-center gap-2">
- <Shield className="w-3.5 h-3.5 text-zinc-400" /> Policy Definition
- </h4>
- <div className="space-y-1.5">
- <label className="text-sm font-medium text-zinc-400">Rule Name</label>
- <Input
- placeholder="e.g. Deny High Risk IoT Access"
- value={formData.name}
- onChange={(e) => setFormData({ ...formData, name: e.target.value })}
- required
- />
- </div>
- <div className="grid grid-cols-2 gap-4">
- <div>
- <label className="block text-sm font-medium text-zinc-400 mb-1.5">Effect</label>
- <select 
- value={formData.effect}
- onChange={(e) => setFormData({ ...formData, effect: e.target.value })}
- className="w-full bg-[#111113] border border-zinc-800 rounded py-2 px-3 text-sm text-zinc-200 focus:outline-none focus:border-sky-500/80 transition-colors"
- >
- <option value="permit">Permit</option>
- <option value="deny">Deny</option>
- <option value="drop">Drop (Silent)</option>
- <option value="redirect">Redirect</option>
- </select>
- </div>
- <div className="space-y-1.5">
- <label className="text-sm font-medium text-zinc-400">Priority</label>
- <Input
- type="number"
- value={formData.priority}
- onChange={(e) => setFormData({ ...formData, priority: parseInt(e.target.value) })}
- />
- </div>
- </div>
- </div>
-
- <div className="space-y-4">
- <h4 className="text-xs font-bold text-zinc-500 tracking-widest flex items-center gap-2">
- <Activity className="w-3.5 h-3.5 text-zinc-400" /> Execution Context
- </h4>
- <div>
- <label className="block text-sm font-medium text-zinc-400 mb-1.5">Scope</label>
- <select 
- value={formData.scope}
- onChange={(e) => setFormData({ ...formData, scope: e.target.value })}
- className="w-full bg-[#111113] border border-zinc-800 rounded py-2 px-3 text-sm text-zinc-200 focus:outline-none focus:border-sky-500/80 transition-colors"
- >
- <option value="authorization">Authorization (Login)</option>
- <option value="post_auth">Post-Auth (Session)</option>
- <option value="accounting">Accounting (Usage)</option>
- <option value="coa">CoA (Change Event)</option>
- </select>
- <p className="mt-2 text-xs text-zinc-500">{scopeHint}</p>
- </div>
- <div className="space-y-1.5">
- <label className="text-sm font-medium text-zinc-400">Description</label>
- <Input
- placeholder="Optional technical notes..."
- value={formData.description || ''}
- onChange={(e) => setFormData({ ...formData, description: e.target.value })}
- />
- </div>
- </div>
- </div>
-
- {/* 2. Visual Logic Builder */}
- <div className="space-y-4 p-6 bg-zinc-950/40 border border-zinc-900 rounded">
- <h4 className="text-xs font-bold text-zinc-500 tracking-widest flex items-center gap-2">
- <Filter className="w-3.5 h-3.5 text-sky-400 animate-pulse" /> Logical Conditions (Smart Filter)
- </h4>
- 
- <div className="mt-4">
- <ConditionGroupUI 
- group={formData.conditions || { operator: 'AND', rules: [] }}
- onChange={updateConditions}
- isRoot={true}
- />
- </div>
- </div>
-
- <div className="pt-6 border-t border-zinc-850 flex justify-end gap-3">
- <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
- Cancel
- </Button>
- <Button 
- type="submit" 
- isLoading={isSubmitting}
- className="bg-sky-600 hover:bg-sky-500 text-zinc-100 min-w-[140px] shadow-lg shadow-sky-600/10"
- >
- {initialData ? 'Update Policy' : 'Deploy Policy'}
- </Button>
- </div>
- </form>
- </Modal>
- );
-};

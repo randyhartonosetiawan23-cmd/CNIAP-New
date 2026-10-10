@@ -1,72 +1,14 @@
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Standardized PolicyObservabilityGrid to use bg-[#0c0c0e] and gap-2 spacing to match NAS Observability grid layout.
-// REASON : User requested complete design parity with the NAS dashboard.
-// IMPACT : Policy Engine monitoring grid container.
-// REF : METRICS-MARGINS-SYMMETRY
-
-"use client";
-
-import React from 'react';
 import { TrendWidget } from '@/components/ui/TrendWidget';
-import { 
- Security as IconShieldLock, 
- Chemistry as IconTestPipe, 
- Globe as IconWorld,
- Flash as IconZap
-} from '@/lib/icons/carbon';
+import { Security, Checkmark, Flash, Chemistry, Globe } from '@/lib/icons/carbon';
 import type { PolicyStats } from '@/services/policy-api';
 
-interface PolicyObservabilityGridProps {
- stats: PolicyStats;
- loading: boolean;
-}
-
-export function PolicyObservabilityGrid({
- stats,
- loading
-}: PolicyObservabilityGridProps) {
- return (
- <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 bg-[#0c0c0e] gap-2">
- <TrendWidget 
- title="Active Governance"
- value={stats.active_rules}
- unit="Rules"
- trend={0}
- icon={<IconShieldLock size={16} className="text-emerald-500" />}
- data={[30, 40, 35, 50, 49, 60, 70]}
- loading={loading}
- description={`${stats.total_rules} rules in registry`}
- />
- <TrendWidget 
- title="Rule Throughput"
- value={stats.total_hits}
- unit="Hits"
- trend={12.5}
- icon={<IconZap size={16} className="text-amber-500" />}
- data={[2000, 3500, 4200, 3800, 4500, 5200, 6000]}
- loading={loading}
- description="Aggregated hit count (24h)"
- />
- <TrendWidget 
- title="Sandbox Experiments"
- value={stats.ab_tests_running}
- unit="A/B Tests"
- trend={0}
- icon={<IconTestPipe size={16} className="text-blue-500" />}
- data={[1, 2, 2, 3, 2, 4, 3]}
- loading={loading}
- description="Rules in parallel testing"
- />
- <TrendWidget 
- title="Operational Scopes"
- value={Object.keys(stats.scopes_distribution || {}).length || 0}
- unit="Scopes"
- trend={0}
- icon={<IconWorld size={16} className="text-zinc-500" />}
- data={[4, 4, 4, 4, 5, 5, 5]}
- loading={loading}
- description="Enforcement domains configured"
- />
- </div>
- );
+export function PolicyObservabilityGrid({ stats, loading }: { stats?: PolicyStats; loading: boolean }) {
+  const value = (number?: number) => number == null ? '—' : number.toLocaleString();
+  return <div className="grid grid-cols-2 gap-2 bg-surface-0 p-3 md:grid-cols-3 md:p-4 lg:grid-cols-5">
+    <TrendWidget title="Reported rules" value={value(stats?.total_rules)} icon={<Security size={16} />} color="neutral" loading={loading} description="Server registry statistics" />
+    <TrendWidget title="Enabled rules" value={value(stats?.active_rules)} icon={<Checkmark size={16} />} color="success" loading={loading} description="Configuration enabled" />
+    <TrendWidget title="Recorded hits" value={value(stats?.total_hits)} icon={<Flash size={16} />} color="info" loading={loading} description="Cumulative persisted count" />
+    <TrendWidget title="A/B configured" value={value(stats?.ab_tests_running)} icon={<Chemistry size={16} />} color="neutral" loading={loading} description="Server-reported experiments" />
+    <TrendWidget title="Configured scopes" value={stats ? Object.keys(stats.scopes_distribution).length : '—'} icon={<Globe size={16} />} color="neutral" loading={loading} description="Policy execution domains" />
+  </div>;
 }

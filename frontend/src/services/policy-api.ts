@@ -80,6 +80,15 @@ export interface DeploymentRecord {
     error_message?: string | null;
 }
 
+export interface PolicyDeploymentResult {
+    status: string;
+    policy_version?: number;
+    deployed_count: number;
+    targets?: string[];
+    rust_engine?: { message_id?: string; rules?: Record<string, unknown>[] };
+    go_engine?: { message_id?: string; policies_count?: number };
+}
+
 export interface DlqStats {
     total_messages: number;
     queues: Record<string, number>;
@@ -99,16 +108,16 @@ export interface DlqMessage {
 
 export const policyApi = {
     // ─── Rules CRUD ──────────────────────────────────────────────────────────
-    getRules: async (skip = 0, limit = 100): Promise<PolicyRule[]> => {
-        return apiFetch<PolicyRule[]>(`/policy/rules?skip=${skip}&limit=${limit}`);
+    getRules: async (skip = 0, limit = 100, signal?: AbortSignal): Promise<PolicyRule[]> => {
+        return apiFetch<PolicyRule[]>(`/policy/rules?skip=${skip}&limit=${limit}`, { signal });
     },
 
     getRule: async (id: number): Promise<PolicyRule> => {
         return apiFetch<PolicyRule>(`/policy/rules/${id}`);
     },
 
-    getStats: async (): Promise<PolicyStats> => {
-        return apiFetch<PolicyStats>("/policy/stats");
+    getStats: async (signal?: AbortSignal): Promise<PolicyStats> => {
+        return apiFetch<PolicyStats>("/policy/stats", { signal });
     },
 
     createRule: async (data: Partial<PolicyRule>): Promise<PolicyRule> => {
@@ -132,8 +141,8 @@ export const policyApi = {
     },
 
     // ─── Deployment ──────────────────────────────────────────────────────────
-    deployRules: async (): Promise<{ status: string; deployed_count: number }> => {
-        return apiFetch<{ status: string; deployed_count: number }>("/policy/deploy", {
+    deployRules: async (): Promise<PolicyDeploymentResult> => {
+        return apiFetch<PolicyDeploymentResult>("/policy/deploy", {
             method: "POST",
         });
     },
@@ -141,9 +150,11 @@ export const policyApi = {
     // ─── History & Rollback ──────────────────────────────────────────────────
     getHistory: async (
         limit = 10,
+        signal?: AbortSignal,
     ): Promise<{ count: number; deployments: DeploymentRecord[] }> => {
         return apiFetch<{ count: number; deployments: DeploymentRecord[] }>(
             `/policy/history?limit=${limit}`,
+            { signal },
         );
     },
 

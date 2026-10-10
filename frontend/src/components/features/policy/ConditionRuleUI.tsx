@@ -1,84 +1,29 @@
-// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Replace broad transition-all utilities with explicit interaction transitions.
-// REASON  : Broad transitions animated unrelated layout properties and made dense enterprise screens feel imprecise.
-// IMPACT  : Frontend transition styling only; state, layout logic, handlers, and data flows remain unchanged.
-// REF     : UI-INTERACTION-CONSISTENCY-2026-09-17
-
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Standardized border radius from rounded-lg and rounded-md to rounded (4px level 2 rounding) for policy condition input fields and groups.
-// REASON : Satisfy visual parity request with NAS operational dashboard.
-// IMPACT : Policy Engine condition editor styling.
-// REF : BORDER-RADIUS-HARMONIZATION-2
-
-import React from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { registryFieldClass } from '@/components/ui/RegistryEditorDialog';
 import type { PolicyConditionRule } from '@/services/policy-api';
+import { POLICY_OPERATORS } from './policy-workspace.utils';
 
-interface ConditionRuleUIProps {
- rule: PolicyConditionRule;
- onChange: (rule: PolicyConditionRule) => void;
+export function ConditionRuleUI({ rule, onChange }: { rule: PolicyConditionRule; onChange: (value: PolicyConditionRule) => void }) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [json, setJson] = useState(typeof rule.value !== 'string');
+  const [draft, setDraft] = useState(typeof rule.value === 'string' ? rule.value : JSON.stringify(rule.value));
+  const [error, setError] = useState('');
+  useEffect(() => {
+    // A controlled condition may be replaced after a sibling is removed.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDraft(json ? JSON.stringify(rule.value) : String(rule.value));
+    setError(''); input.current?.setCustomValidity('');
+  }, [rule.value, json]);
+  return <div className="grid min-w-0 gap-3 border border-border bg-surface-0 p-3 sm:grid-cols-2">
+    <label className="block space-y-2 text-[11px] text-muted-foreground"><span>Context field</span><input aria-label="Context field" list={id} value={rule.field} onChange={event => onChange({ ...rule, field: event.target.value })} className={registryFieldClass} /><datalist id={id}>{['User-Name', 'Calling-Station-Id', 'NAS-IP-Address', 'Service-Type', 'Profile-Auto-Disconnect-Oldest', 'Profile-Dynamic-Bandwidth-Split', 'Profile-Simultaneous-Use', 'Session-Count'].map(value => <option key={value} value={value} />)}</datalist></label>
+    <label className="block space-y-2 text-[11px] text-muted-foreground"><span>Comparison</span><select aria-label="Comparison" value={rule.operator} onChange={event => onChange({ ...rule, operator: event.target.value })} className={registryFieldClass}>{POLICY_OPERATORS.map(value => <option key={value}>{value}</option>)}</select></label>
+    <label className="block space-y-2 text-[11px] text-muted-foreground"><span>{json ? 'Value (JSON)' : 'Value'}</span><input ref={input} aria-label={json ? 'Value (JSON)' : 'Value'} value={draft ?? ''} onChange={event => {
+      const value = event.target.value; setDraft(value);
+      if (!json) { setError(''); event.target.setCustomValidity(''); onChange({ ...rule, value }); return; }
+      try { const parsed: unknown = JSON.parse(value); setError(''); event.target.setCustomValidity(''); onChange({ ...rule, value: parsed }); }
+      catch { setError('Enter valid JSON for a number, boolean, array, or object.'); event.target.setCustomValidity('Enter valid JSON.'); }
+    }} className={registryFieldClass} />{error && <span role="alert" className="block text-destructive">{error}</span>}</label>
+    <label className="flex items-center gap-2 self-end pb-2 text-[11px] text-muted-foreground"><input type="checkbox" checked={json} onChange={event => { setJson(event.target.checked); setError(''); setDraft(event.target.checked ? JSON.stringify(rule.value) : String(rule.value)); }} />Edit a typed JSON value</label>
+  </div>;
 }
-
-const FIELDS = [
- { value: 'User-Name', label: 'Username', type: 'string' },
- { value: 'Calling-Station-Id', label: 'MAC Address', type: 'string' },
- { value: 'NAS-IP-Address', label: 'NAS IP', type: 'string' },
- { value: 'Service-Type', label: 'Service Type', type: 'string' },
- { value: 'ctx.time.hour', label: 'Current Hour (24h)', type: 'number' },
- { value: 'ctx.time.day_of_week', label: 'Day of Week (0-6)', type: 'number' },
- { value: 'ctx.geoip.country_code', label: 'GeoIP: Country', type: 'string' },
- { value: 'ctx.risk.score', label: 'ML Risk Score (0-100)', type: 'number' },
- { value: 'ctx.device.category', label: 'Device Category', type: 'string' },
- { value: 'ctx.session.concurrent_count', label: 'Active Sessions', type: 'number' }
-];
-
-const OPERATORS = [
- { value: 'eq', label: 'Equals' },
- { value: 'neq', label: 'Not Equals' },
- { value: 'gt', label: 'Greater Than' },
- { value: 'lt', label: 'Less Than' },
- { value: 'regex', label: 'Matches Regex' },
- { value: 'in', label: 'Is In List' },
- { value: 'not_in', label: 'Not In List' }
-];
-
-export const ConditionRuleUI: React.FC<ConditionRuleUIProps> = ({
- rule,
- onChange
-}) => {
- return (
- <div className="grid grid-cols-1 md:grid-cols-3 gap-2 p-3 bg-zinc-900 border border-zinc-800 rounded group hover:border-zinc-700 transition-colors shadow-sm">
- {/* Field */}
- <div>
- <select
- value={rule.field}
- onChange={(e) => onChange({ ...rule, field: e.target.value })}
- className="w-full bg-black/40 border border-zinc-700 rounded py-1.5 px-2 text-xs text-zinc-300 focus:outline-none focus:border-cyan-500/50"
- >
- {FIELDS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
- </select>
- </div>
-
- {/* Operator */}
- <div>
- <select
- value={rule.operator}
- onChange={(e) => onChange({ ...rule, operator: e.target.value })}
- className="w-full bg-black/40 border border-zinc-700 rounded py-1.5 px-2 text-xs text-zinc-400 font-mono focus:outline-none focus:border-cyan-500/50"
- >
- {OPERATORS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
- </select>
- </div>
-
- {/* Value */}
- <div>
- <input
- type="text"
- value={String(rule.value)}
- onChange={(e) => onChange({ ...rule, value: e.target.value })}
- placeholder="Enter value..."
- className="w-full bg-black/40 border border-zinc-700 rounded py-1.5 px-3 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500/50"
- />
- </div>
- </div>
- );
-};

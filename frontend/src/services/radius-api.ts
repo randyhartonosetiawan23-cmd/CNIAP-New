@@ -227,11 +227,11 @@ export async function deleteRadiusUser(username: string) {
 
 // Profiles (FreeRADIUS Groups Management)
 
-export async function getRadiusProfiles(params?: { skip?: number; limit?: number }) {
+export async function getRadiusProfiles(params?: { skip?: number; limit?: number; signal?: AbortSignal }) {
     const searchParams = new URLSearchParams();
     if (params?.skip) searchParams.set("skip", params.skip.toString());
     if (params?.limit) searchParams.set("limit", params.limit.toString());
-    return apiFetch<RadiusProfile[]>(`/radius/profiles?${searchParams}`);
+    return apiFetch<RadiusProfile[]>(`/radius/profiles?${searchParams}`, { signal: params?.signal });
 }
 
 export async function getRadiusProfile(id: number) {
@@ -840,11 +840,11 @@ export async function exportNasXlsx() {
 // ─── Bandwidth Profiles (QoS Templates) ──────────────────────────────────────
 export type { BandwidthProfile, BandwidthProfileCreate, BandwidthProfileUpdate };
 
-export async function getBandwidthProfiles(params?: { skip?: number; limit?: number }) {
+export async function getBandwidthProfiles(params?: { skip?: number; limit?: number; signal?: AbortSignal }) {
     const sp = new URLSearchParams();
     if (params?.skip) sp.set("skip", params.skip.toString());
     if (params?.limit) sp.set("limit", params.limit.toString());
-    return apiFetch<BandwidthProfile[]>(`/radius/bandwidth-profiles?${sp}`);
+    return apiFetch<BandwidthProfile[]>(`/radius/bandwidth-profiles?${sp}`, { signal: params?.signal });
 }
 
 export async function getBandwidthProfile(id: number) {
