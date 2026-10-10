@@ -1,475 +1,98 @@
-// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Route icon imports through the application icon registry.
-// REASON  : Centralize Tabler icon usage behind the application icon registry.
-// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
-// REF     : UI-ICON-SYSTEM-2026-09-17
+'use client';
 
-"use client";
+import { useRef, useState } from 'react';
+import { useRouter, useSearchParams } from '@/lib/next-compat';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import { useOperationalAction, useOperationalQuery } from '@/hooks/useOperationalQuery';
+import { radiusWorkspaceApi as api } from '@/services/radius-workspace-api';
+import { enforceQuotas, reconcileStaleSessions, exportNasXlsx } from '@/services/radius-api';
+import { RegistryPageHeader } from '@/components/ui/RegistryPageHeader';
+import { RegistryQueryStatus } from '@/components/ui/RegistryQueryStatus';
+import { RegistryEditorDialog } from '@/components/ui/RegistryEditorDialog';
+import { DataTable, type Column } from '@/components/ui/DataTable';
+import { Button } from '@/components/ui/Button';
+import { UserMultiple, ConnectionTwoWay, DataBase, Warning, Network_2 } from '@/lib/icons/carbon';
+import { OperationalKpis, OperationalPanel, OperationalEmpty, OperationalFacts } from '@/components/features/radius/operations/OperationalWorkspace';
+import { OperationalUsageChart } from '@/components/features/radius/operations/OperationalUsageChart';
+import { workspaceSync, formatOperationalBytes as bytes, formatOperationalDate as date, csvDownload } from '@/components/features/radius/operations/radius-operations.utils';
+import { SessionTableToolbar, SessionFilterSelect } from '@/components/features/radius/sessions/SessionTableToolbar';
+import { SessionStatusBadge } from '@/components/features/radius/sessions/SessionTableCells';
+import { sessionTableFooter } from '@/components/features/radius/sessions/SessionTableFooter';
+import type { NasHealthResult } from '@/types';
+import type { FailedLogin } from '@/services/radius-api';
 
-import React, { useState, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "@/lib/next-compat";
-import { 
- Globe, 
- Users, 
- Wifi, 
- Zap, 
- Shield,
- Activity,
- Clock
-} from "@/lib/icons";
-import { PageContainer } from "@/components/ui/PageContainer";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
-import { Button } from "@/components/ui/Button";
-import { MetricCard } from "@/components/ui/MetricCard";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { ScrollArea } from "@/components/ui/ScrollArea";
-import { format } from "date-fns";
-import ReactECharts from "echarts-for-react";
-
-import { RadiusSystemHero } from "@/components/features/radius/RadiusSystemHero";
-import { MonitoringFilter, type MonitoringGranularity, type MonitoringRange, type MonitoringStatus, type MonitoringEntity } from "@/components/features/monitoring/MonitoringFilter";
-import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
-import { UsageHeatmap } from "@/components/widgets/analytics/UsageHeatmap";
-import { TopConsumersWidget } from "@/components/features/monitoring/TopConsumersWidget";
-import { NasHealthWidget } from "@/components/features/radius/NasHealthWidget";
-import { CoAMetricsWidget } from "@/components/features/radius/CoAMetricsWidget";
-import { RadiusQuickActions } from "@/components/features/radius/RadiusQuickActions";
-
-import { 
- useRadiusStats, 
- useFailedLogins, 
- useUserDistribution,
- useActiveSessions,
- useNasHealth
-} from "@/hooks/useRadiusData";
-import { useNasSlaSummary } from "@/hooks/useNasOutageData";
-import { useRealtime } from "@/context/RealtimeContext";
-import { type DateRange } from "@/components/ui/DateRangePicker";
-
-// [2026-05-07] Antigravity
-// CHANGE : Fixed component paths, imports, and implicit any types
-// REASON : Resolve lint errors and align with project structure
-// IMPACT : RADIUS Dashboard stability
-// REF : LINT-FIX-2026
-
-// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Expose loading and retry states for the aggregate NAS SLA summary.
-// REASON  : The dashboard previously removed the SLA section during pending and failed queries.
-// IMPACT  : RADIUS dashboard SLA observability and operator recovery only.
-// REF     : NAS-SLA-DASHBOARD-RECOVERY-2026-09-21
-
-function SlaCard({ label, uptime, within, total, target }: {
- label: string;
- uptime: number;
- within: number;
- total: number;
- target: number;
-}) {
- const met = uptime >= target;
- const status = met ? "Met" : "Violated";
- const statusColor = met ? "text-zinc-300" : "text-rose-400";
-
- return (
- <div className="rounded border border-zinc-800 bg-zinc-900/60 p-4">
- <div className="flex items-center justify-between">
- <span className="text-xs font-semibold text-zinc-400">SLA {label}</span>
- <span className={`text-[10px] font-bold ${statusColor}`}>{status}</span>
- </div>
- <div className="mt-2 flex items-baseline gap-1.5">
- <span className="text-2xl font-bold tabular-nums text-zinc-100">{uptime.toFixed(2)}%</span>
- <span className="text-[10px] text-zinc-500">target {target.toFixed(1)}%</span>
- </div>
- <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-500">
- <span>{within}/{total} compliant</span>
- </div>
- </div>
- );
-}
+type HealthRow = NasHealthResult & { id:number };
+type FailureRow = FailedLogin & { id:string };
 
 export default function RadiusDashboardPage() {
- const router = useRouter();
- const searchParams = useSearchParams();
- const nasParam = searchParams.get("nas");
- 
- const [granularity, setGranularity] = useState<MonitoringGranularity>("day");
- const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
- const [searchQuery, setSearchQuery] = useState("");
- const [selectedStatus, setSelectedStatus] = useState<MonitoringStatus>("all");
- const [selectedEntity, setSelectedEntity] = useState<MonitoringEntity>("all");
- const [anomaliesOnly, setAnomaliesOnly] = useState(false);
- const [lookbackDays, setLookbackDays] = useState<MonitoringRange>(30);
- const [selectedNasIp, setSelectedNasIp] = useState<string>(nasParam || "all");
- 
- // Data Fetching
- const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useRadiusStats();
- const { data: failedLogins, isLoading: failedLoading, refetch: refetchFailed } = useFailedLogins(50);
- const { data: distribution } = useUserDistribution();
- const { data: activeSessions, isLoading: sessionsLoading } = useActiveSessions({});
- const { data: nasHealth } = useNasHealth();
- const { pulse, clearPulse } = useRealtime();
- const {
-  data: slaSummary,
-  isLoading: slaSummaryLoading,
-  error: slaSummaryError,
-  refetch: refetchSlaSummary,
- } = useNasSlaSummary();
- const [now, setNow] = useState(() => Date.now());
+  const { user, loading, hasPermission } = useAuth();
+  if (loading) return <p role="status" className="p-5 text-sm text-muted-foreground">Checking dashboard access…</p>;
+  if (!hasPermission('radius:read')) return <p role="alert" className="p-5 text-sm text-muted-foreground">RADIUS read permission is required to view this dashboard.</p>;
+  return <RadiusOverview key={user?.id} canWrite={hasPermission('radius:write')} />;
+}
 
- useEffect(() => {
- const timer = setInterval(() => setNow(Date.now()), 60000);
- return () => clearInterval(timer);
- }, []);
-
- // Auto-clear pulses after a few seconds
- React.useEffect(() => {
- if (pulse.radius) setTimeout(() => clearPulse("radius"), 3000);
- if (pulse.flow) setTimeout(() => clearPulse("flow"), 3000);
- if (pulse.alerts) setTimeout(() => clearPulse("alerts"), 3000);
- }, [pulse.radius, pulse.flow, pulse.alerts, clearPulse]);
-
- const handleRefresh = () => {
- refetchStats();
- refetchFailed();
- };
-
- const activeUsernames = useMemo(() => new Set((activeSessions ?? []).map(session => session.username).filter(Boolean)), [activeSessions]);
- const isAnomalousFailure = (reason: string) => /reject|invalid|expired|locked|timeout|denied|fail/i.test(reason);
- 
- const filteredFailedLogins = useMemo(() => {
- return (failedLogins ?? []).filter((log) => {
- const matchesQuery = !searchQuery || [log.username, log.reason].some(value => value.toLowerCase().includes(searchQuery.toLowerCase()));
- const loginDate = new Date(log.date);
- const withinLookback = Number.isNaN(loginDate.getTime())
- ? true
- : now - loginDate.getTime() <= lookbackDays * 24 * 60 * 60 * 1000;
- const matchesStatus = selectedStatus === "all"
- || (selectedStatus === "online" && activeUsernames.has(log.username))
- || (selectedStatus === "offline" && !activeUsernames.has(log.username));
- const matchesAnomaly = !anomaliesOnly || isAnomalousFailure(log.reason);
-
- return matchesQuery && withinLookback && matchesStatus && matchesAnomaly;
- });
- }, [failedLogins, searchQuery, now, lookbackDays, selectedStatus, activeUsernames, anomaliesOnly]);
-
- const topConsumersCategory: "user" | "nas" | "group" = selectedEntity === "nas" ? "nas" : selectedEntity === "profile" ? "group" : "user";
- 
- const nasOptions = useMemo(() => {
- return (nasHealth?.results || [])
- .map((nas) => ({
- value: nas.nasname,
- label: nas.shortname || nas.nasname,
- helper: nas.nasname,
- }))
- .sort((a, b) => a.label.localeCompare(b.label));
- }, [nasHealth]);
-
- const selectedNasLabel = selectedNasIp === "all"
- ? undefined
- : nasOptions.find((option) => option.value === selectedNasIp)?.label;
-
- const distChartOption = useMemo(() => ({
- backgroundColor: "transparent",
- tooltip: { 
- trigger: "item", 
- backgroundColor: "rgba(9, 9, 11, 0.95)", 
- textStyle: { color: "#fafafa", fontSize: 11, fontWeight: '700' },
- borderWidth: 1,
- borderColor: "rgba(255, 255, 255, 0.1)",
- padding: [10, 15],
- formatter: (params: { name: string; value: number }) => `
- <div class="flex flex-col gap-1">
- <span class="text-[10px] tracking-widest text-zinc-500 font-black">${params.name}</span>
- <span class="text-lg font-mono text-blue-500">${params.value} <small class="text-[10px] text-zinc-400">Users</small></span>
- </div>
- `
- },
- legend: { 
- bottom: "0%", 
- left: "center", 
- textStyle: { color: "#71717a", fontSize: 10, fontWeight: '700' },
- itemWidth: 8,
- itemHeight: 8,
- icon: "circle"
- },
- color: ["#3b82f6", "#10b981", "#06b6d6", "#a855f7", "#f97316", "#ef4444"],
- series: [
- {
- name: "User Groups",
- type: "pie",
- radius: ["55%", "75%"],
- center: ["50%", "42%"],
- avoidLabelOverlap: false,
- itemStyle: { 
- borderRadius: 8, 
- borderColor: "rgba(9, 9, 11, 0.8)", 
- borderWidth: 2 
- },
- label: { show: false },
- emphasis: { 
- scale: true,
- itemStyle: {
- shadowBlur: 10,
- shadowColor: "rgba(59, 130, 246, 0.2)"
- }
- },
- labelLine: { show: false },
- data: distribution?.map(d => ({ name: d.name, value: d.users })) || []
- }
- ]
- }), [distribution]);
-
- return (
- <PageContainer>
- <div className="space-y-6 pb-16">
- {/* 1. Header & Navigation */}
- <div className="flex flex-col gap-2">
- <TieredBreadcrumbs currentTier="global" />
- <PageHeader 
- title="RADIUS Dashboard"
- subtitle="Real-time authentication and session monitoring."
- icon={Globe}
- />
- </div>
-
- {/* 2. Live System Hero */}
- <RadiusSystemHero />
-
- {/* 3. Global Control Filter */}
- <MonitoringFilter 
- granularity={granularity}
- onGranularityChange={setGranularity}
- onCustomDateRangeChange={setCustomDateRange}
- onRefresh={handleRefresh}
- isRefreshing={statsLoading}
- eyebrow="AAA MONITORING"
- title="Activity Filter"
- subtitle={selectedNasIp !== "all" 
- ? `Viewing activity for NAS: ${selectedNasLabel || selectedNasIp}` 
- : "Filter monitoring by node, profile, or failure status."}
- statusLabel="Connection State"
- searchPlaceholder="Search user, NAS, profile..."
- nasOptions={nasOptions}
- selectedNas={selectedNasIp}
- onNasChange={setSelectedNasIp}
- searchValue={searchQuery}
- onSearchChange={setSearchQuery}
- selectedStatus={selectedStatus}
- onStatusChange={setSelectedStatus}
- selectedEntity={selectedEntity}
- onEntityChange={setSelectedEntity}
- anomaliesOnly={anomaliesOnly}
- onAnomaliesChange={setAnomaliesOnly}
- lookbackDays={lookbackDays}
- onLookbackChange={setLookbackDays}
- onClearAll={() => {
- setSearchQuery("");
- setSelectedStatus("all");
- setSelectedEntity("all");
- setAnomaliesOnly(false);
- setLookbackDays(30);
- setCustomDateRange(undefined);
- }}
- />
-
- {/* 4. Top Metrics Bento Grid */}
- <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
- <MetricCard 
- title="Provisioned Identities"
- value={stats?.total_users || 0}
- icon={<Users className="w-5 h-5" />}
- color="primary"
- loading={statsLoading}
- subValue="Total RADIUS Users"
- onClick={() => router.push('/radius/users')}
- />
- <MetricCard 
- title="Concurrent Sessions"
- value={stats?.active_sessions || 0}
- icon={<Wifi className="w-5 h-5" />}
- color="success"
- loading={statsLoading}
- subValue="Live Online"
- onClick={() => router.push('/radius/sessions')}
- />
- <MetricCard 
- title="Daily Throughput"
- value={stats?.today_bandwidth_mib || 0}
- icon={<Zap className="w-5 h-5" />}
- color="info"
- loading={statsLoading}
- subValue="MiB Consumed Today"
- />
- <MetricCard 
- title="Auth Exceptions"
- value={filteredFailedLogins.length}
- icon={<Shield className="w-5 h-5" />}
- color="danger"
- loading={failedLoading || sessionsLoading}
- subValue={`${lookbackDays}d Analysis`}
- />
- </div>
-
- {/* SLA Compliance Summary */}
- <section aria-labelledby="radius-sla-summary-heading" className="space-y-3">
- <h2 id="radius-sla-summary-heading" className="sr-only">NAS SLA compliance summary</h2>
- {slaSummaryLoading && (
-  <div className="rounded border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-400" role="status">
-   Loading NAS SLA summary...
-  </div>
- )}
- {slaSummaryError && (
-  <div className="flex items-center justify-between gap-3 rounded border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-300" role="alert">
-   <span>Unable to load NAS SLA summary.</span>
-   <Button type="button" onClick={() => refetchSlaSummary()} variant="outline" size="sm">
-    Retry
-   </Button>
-  </div>
- )}
- {slaSummary && (
- <div className="grid grid-cols-3 gap-4">
- <SlaCard label="24h" uptime={slaSummary.overall_uptime_24h} within={slaSummary.within_sla_24h} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
- <SlaCard label="7d" uptime={slaSummary.overall_uptime_7d} within={slaSummary.within_sla_7d} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
- <SlaCard label="30d" uptime={slaSummary.overall_uptime_30d} within={slaSummary.within_sla_30d} total={slaSummary.monitored_nas} target={slaSummary.sla_target_pct} />
- </div>
- )}
- </section>
-
- {/* 5. Quick Administrative Actions */}
- <RadiusQuickActions />
-
- {/* 6. Analytics Deep-Dive Row */}
- <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
- {/* Traffic Velocity */}
- <div className="lg:col-span-8">
- <TrafficTrendChart 
- title="Authentication Traffic Velocity"
- height={420} 
- granularity={granularity}
- onGranularityChange={(value: "hour" | "day" | "week" | "month" | "year" | "custom") => {
- if (value !== "custom") {
- setGranularity(value as MonitoringGranularity);
- }
- }}
- nasIp={selectedNasIp === "all" ? undefined : selectedNasIp}
- customDateRange={customDateRange}
- showControls={false}
- />
- </div>
- 
- {/* Heatmap */}
- <div className="lg:col-span-4">
- <UsageHeatmap isLoading={statsLoading} />
- </div>
- </div>
-
- {/* 7. Distribution & Health Matrix */}
- <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
- {/* Top Consumers */}
- <div className="lg:col-span-4">
- <TopConsumersWidget category={topConsumersCategory} onCategoryChange={(category: string) => {
- setSelectedEntity(category === "nas" ? "nas" : category === "group" ? "profile" : "all");
- }} />
- </div>
-
- {/* Matrix Row */}
- <div className="grid grid-cols-1 gap-6 lg:col-span-8 md:grid-cols-2">
- <Card className="flex h-full flex-col border-zinc-800 bg-zinc-950/60 p-6">
- <div className="mb-6 flex items-center justify-between">
- <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-200">
- <Users size={14} /> Group Distribution
- </h3>
- </div>
- <div className="flex-1 min-h-[320px]">
- <ReactECharts 
- option={distChartOption} 
- style={{ height: "100%", width: "100%" }}
- />
- </div>
- </Card>
-
- <NasHealthWidget />
- </div>
- </div>
-
- {/* 8. CoA Metrics & Security Audit Row */}
- <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
- {/* CoA Intelligence */}
- <div className="lg:col-span-4">
- <CoAMetricsWidget />
- </div>
-
- {/* Security Audit Terminal */}
- <div className="lg:col-span-8">
- <Card className="flex h-full flex-col border-zinc-800 bg-zinc-950/60 p-6">
- <div className="mb-6 flex items-center justify-between">
- <div className="flex items-center gap-4">
- <div className="p-2 bg-rose-500/10 rounded-lg border border-rose-500/20">
- <Shield className="w-4 h-4 text-rose-500" />
- </div>
- <div>
- <h3 className="text-sm font-semibold text-rose-300">Security Audit Log</h3>
- <p className="mt-1 text-xs text-zinc-400">Latest failed authentication events</p>
- </div>
- </div>
- <Activity size={14} className="text-rose-500" />
- </div>
-
- <ScrollArea className="flex-1 pr-4 max-h-[440px]">
- <div className="space-y-2">
- {filteredFailedLogins.map((log, idx) => (
- <div 
- key={`${log.username}-${log.date}-${idx}`}
- className="group/row flex cursor-pointer items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-3.5 transition-colors hover:border-rose-500/30 hover:bg-rose-500/[0.04]"
- >
- <div className="flex items-center gap-4">
- <div className="flex h-9 w-9 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-xs font-semibold text-zinc-400 group-hover/row:text-rose-300">
- {log.username.substring(0, 2).toUpperCase()}
- </div>
- <div>
- <div className="flex items-center gap-2">
- <p className="text-sm font-medium text-zinc-100">{log.username}</p>
- </div>
- <div className="flex items-center gap-2 mt-0.5">
- <Clock size={12} className="text-zinc-500" />
- <p className="text-xs text-zinc-400">{format(new Date(log.date), "HH:mm:ss")}</p>
- <span className="text-zinc-700">•</span>
- <p className="max-w-[220px] truncate text-xs text-zinc-400">{log.reason}</p>
- </div>
- </div>
- </div>
- <div className="flex flex-col items-end gap-1.5">
- <Badge className="border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold text-rose-300">
- {log.reason.split('-')[1]?.trim() || "Reject"}
- </Badge>
- </div>
- </div>
- ))}
- 
- {filteredFailedLogins.length === 0 && (
- <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-zinc-800 py-20 text-center opacity-80">
- <Shield className="w-10 h-10 text-zinc-600" />
- <div>
- <p className="text-sm font-medium text-zinc-300">No security exceptions</p>
- <p className="mt-1 text-xs text-zinc-500">No failed authentication events for the current filters.</p>
- </div>
- </div>
- )}
- </div>
- </ScrollArea>
- 
- {/* Bottom Footer */}
- <div className="mt-4 flex items-center justify-between border-t border-zinc-800 pt-4">
- <span className="text-xs font-medium text-zinc-500">Total events: {filteredFailedLogins.length}</span>
- <Button variant="ghost" className="h-7 text-xs font-medium text-zinc-400 hover:text-zinc-200">
- Export Audit Log
- </Button>
- </div>
- </Card>
- </div>
- </div>
- </div>
- </PageContainer>
- );
+function RadiusOverview({ canWrite }: { canWrite: boolean }) {
+  const router = useRouter(), searchParams = useSearchParams(), { showSuccess, showError } = useToast();
+  const [search, setSearch] = useState(''), [status, setStatus] = useState('all'), [filterOpen, setFilterOpen] = useState(false);
+  const [nas, setNas] = useState(searchParams.get('nas') ?? ''), [days, setDays] = useState(30);
+  const [action, setAction] = useState<'quota' | 'reconcile' | null>(null), [actionError, setActionError] = useState(''), [exporting, setExporting] = useState(false);
+  const actionLock = useRef(false), exportLock = useRef(false);
+  const mutation = useOperationalAction('radius:write', ['radius-overview']);
+  const stats = useOperationalQuery(['radius-overview','stats'], 'radius:read', api.stats, { interval: mutation.isPending ? false : 30000 });
+  const health = useOperationalQuery(['radius-overview','health'], 'radius:read', api.nasHealth, { interval: mutation.isPending ? false : 60000 });
+  const sla = useOperationalQuery(['radius-overview','sla'], 'radius:read', api.sla);
+  const failed = useOperationalQuery(['radius-overview','failed-logins'], 'radius:read', api.failedLogins);
+  const coa = useOperationalQuery(['radius-overview','coa'], 'radius:read', api.coa);
+  const distribution = useOperationalQuery(['radius-overview','distribution'], 'radius:read', api.distribution);
+  const trends = useOperationalQuery(['radius-overview','trends',nas,String(days)], 'radius:read', signal => api.trends(nas, days, signal));
+  const sync = workspaceSync([stats, health, sla, failed, coa]);
+  const refresh = () => { if (mutation.isPending) return; for (const query of [stats,health,sla,failed,coa,distribution,trends]) void query.refetch(); };
+  const rows:HealthRow[] = (health.data?.results ?? []).filter(item => (!search.trim() || [item.nasname,item.shortname].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))) && (status === 'all' || item.status === status)).map(item => ({...item,id:item.nas_id}));
+  const filterCount = Number(status !== 'all') + Number(days !== 30) + Number(!!nas);
+  const columns: Column<HealthRow>[] = [
+    { header:'NAS',accessorKey:'shortname',sortable:true,cell:item => <div className="min-w-0"><Button type="button" size="sm" variant="ghost" onClick={() => router.push(`/radius/nas?detail=${item.nas_id}`)} className="h-auto max-w-full truncate px-0 py-1 text-[12px] font-semibold">{item.shortname || item.nasname}</Button><p className="font-mono text-[10px] text-muted-foreground">{item.nasname}</p></div> },
+    { header:'Reported state',accessorKey:'status',size:160,cell:item => <SessionStatusBadge label={item.status} tone={item.status === 'online' ? 'success' : item.status === 'offline' ? 'danger' : 'neutral'} /> },
+    { header:'Latency',accessorKey:'latency_ms',align:'right',size:140,cell:item => <span className="font-mono text-[11px]">{item.latency_ms == null ? '—' : `${item.latency_ms.toLocaleString(undefined,{ maximumFractionDigits:3 })} ms`}</span> },
+    { header:'Availability',accessorKey:'availability_pct',align:'right',size:160,cell:item => <span className="font-mono text-[11px]">{item.availability_pct == null ? '—' : `${item.availability_pct.toFixed(3)}%`}</span> },
+    { header:'Last check',accessorKey:'last_check',size:210,cell:item => <span className="text-[11px] text-muted-foreground">{date(item.last_check)}</span> },
+  ];
+  const runAction = async () => {
+    if (!action || mutation.isPending || !canWrite || actionLock.current) return;
+    actionLock.current = true;
+    setActionError('');
+    try { const result = await mutation.mutateAsync(() => action === 'quota' ? enforceQuotas() : reconcileStaleSessions(60)) as Record<string, unknown>; const detail = typeof result.count === 'number' ? `${result.count} accounting records processed.` : typeof result.disconnected === 'number' ? `${result.disconnected} disconnect requests reported.` : 'Review refreshed accounting and device state for the outcome.'; showSuccess('Operation completed',detail); setAction(null); }
+    catch (error) { setActionError(error instanceof Error ? error.message : 'The operation could not complete.'); }
+    finally { actionLock.current = false; }
+  };
+  const exportNas = async () => { if (exporting || exportLock.current) return; exportLock.current = true; setExporting(true); try { await exportNasXlsx(); showSuccess('NAS export completed','The server inventory was exported as XLSX.'); } catch (error) { showError('Export failed',error instanceof Error ? error.message : 'Could not export the inventory.'); } finally { exportLock.current = false; setExporting(false); } };
+  const slaPeriods = [{ label:'24 hours',uptime:sla.data?.overall_uptime_24h,within:sla.data?.within_sla_24h },{ label:'7 days',uptime:sla.data?.overall_uptime_7d,within:sla.data?.within_sla_7d },{ label:'30 days',uptime:sla.data?.overall_uptime_30d,within:sla.data?.within_sla_30d }];
+  return <div className="session-workspace min-h-screen min-w-0 overflow-hidden bg-surface-0 text-foreground">
+    <RegistryPageHeader title="RADIUS Dashboard" description="Global registry totals and scoped NAS observations" icon={<Network_2 size={16} />} {...sync} onRefresh={refresh}><Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/nas')} className="h-9 text-[11px]">NAS inventory</Button><Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/sessions')} className="h-9 text-[11px]">Sessions</Button></RegistryPageHeader>
+    <OperationalKpis items={[
+      { title:'Registered accounts',value:stats.data?.total_users ?? '—',icon:<UserMultiple size={16} />,loading:stats.isLoading,description:'Global RADIUS registry' },
+      { title:'Open sessions',value:stats.data?.active_sessions ?? '—',icon:<ConnectionTwoWay size={16} />,loading:stats.isLoading,description:'Global open accounting',color:'info' },
+      { title:'Today\'s volume',value:bytes(stats.data?.today_bandwidth_bytes ?? (stats.data ? stats.data.today_bandwidth_mib * 1048576 : null)),icon:<DataBase size={16} />,loading:stats.isLoading,description:'Global accounting · today',valueClassName:'text-[18px]' },
+      { title:'Loaded auth failures',value:failed.data?.length ?? '—',icon:<Warning size={16} />,loading:failed.isLoading,description:'Latest 50 events · global',color:'warning' },
+      { title:'Reported NAS',value:health.data?.total ?? '—',icon:<Network_2 size={16} />,loading:health.isLoading,description:'Health registry response' },
+    ]} />
+    <SessionTableToolbar title="NAS monitoring" summary={`${rows.length} matching · ${health.data?.results.length ?? 0} loaded`} search={search} searchLabel="Search dashboard NAS" placeholder="Search NAS name or address…" onSearch={setSearch} filterCount={filterCount} hasFilters={!!search || !!filterCount} onReset={() => { setSearch(''); setStatus('all'); setNas(''); setDays(30); }} filterOpen={filterOpen} onFilterOpen={setFilterOpen} filterDescription="Search and reported state filter the NAS table. Traffic NAS and time window affect only recorded traffic charts.">
+      <SessionFilterSelect label="Reported NAS state" value={status} onChange={setStatus} options={[{value:'all',label:'All states'},...['online','offline','unknown'].map(value => ({value,label:value}))]} />
+      <SessionFilterSelect label="Traffic NAS" value={nas || 'all'} onChange={value => setNas(value === 'all' ? '' : value)} options={[{value:'all',label:'All NAS'},...(health.data?.results ?? []).map(item => ({value:item.nasname,label:item.shortname || item.nasname}))]} />
+      <SessionFilterSelect label="Traffic observation window" value={String(days)} onChange={value => setDays(Number(value))} options={[1,7,30,90].map(value => ({value:String(value),label:`Last ${value} days`}))} />
+    </SessionTableToolbar>
+    <div className="flex min-h-[61px] flex-wrap items-center justify-between gap-3 border-y border-border bg-surface-1/70 px-4 py-2.5"><span className="text-xs font-semibold text-foreground-secondary">NAS health snapshot</span><span role="status" className="text-[10px] text-muted-foreground">Global KPI totals · table state is not an enforcement acknowledgment</span></div>
+    <RegistryQueryStatus name="Global statistics" failed={stats.isError} available={!!stats.data} refreshing={stats.isFetching} onRetry={() => void stats.refetch()} />
+    <RegistryQueryStatus name="NAS health" failed={health.isError} available={!!health.data} refreshing={health.isFetching} onRetry={() => void health.refetch()} />
+    <div className="mt-2 [&_table]:min-w-[1050px]"><DataTable data={rows} columns={columns} loading={health.isLoading} minRows={6} pageSize={10} tableLayout="fixed" borderless footerOutside preservePageOnRefresh density="compact" rowClassName="h-[72px]" emptyTitle="No matching NAS observations" footer={table => sessionTableFooter(table,{loaded:rows.length,scope:'matching NAS observations',busy:health.isFetching,allowPageJump:true})} /></div>
+    <div className="grid min-w-0 gap-3 p-4 lg:grid-cols-2">
+      <OperationalPanel title="NAS SLA compliance" description="Measured windows from the SLA service; zero monitored NAS is not interpreted as full compliance."><RegistryQueryStatus name="NAS SLA summary" failed={sla.isError} available={!!sla.data} refreshing={sla.isFetching} onRetry={() => void sla.refetch()} />{sla.isLoading ? <p role="status" className="p-4 text-[11px] text-muted-foreground">Loading NAS SLA summary…</p> : !sla.data ? <OperationalEmpty title="SLA summary unavailable" /> : <div className="grid gap-3 p-4 sm:grid-cols-3">{slaPeriods.map(period => <div key={period.label} className="min-w-0 border border-border bg-surface-0 p-3"><h3 className="text-[11px] font-semibold">{period.label}</h3><p className="mt-3 font-mono text-[18px] font-semibold">{sla.data!.monitored_nas > 0 && period.uptime != null ? `${period.uptime.toFixed(3)}%` : '—'}</p><p className="mt-2 text-[10px] text-muted-foreground">{period.within ?? '—'} / {sla.data!.monitored_nas} within target · {sla.data!.sla_target_pct}%</p></div>)}</div>}</OperationalPanel>
+      <OperationalPanel title="CoA request outcomes" description="Backend-reported 24-hour request metrics; missing latency is not replaced with a sample value."><RegistryQueryStatus name="CoA metrics" failed={coa.isError} available={!!coa.data} refreshing={coa.isFetching} onRetry={() => void coa.refetch()} /><OperationalFacts values={[{label:'Recorded requests',value:coa.data?.total ?? '—'},{label:'Reported success',value:coa.data && coa.data.total > 0 ? `${coa.data.success_rate}%` : 'No request samples'},{label:'Average latency',value:coa.data?.avg_latency_ms == null ? 'Not recorded' : `${coa.data.avg_latency_ms} ms`},{label:'Recorded failures',value:coa.data?.failure_count ?? '—'}]} /></OperationalPanel>
+      <OperationalPanel title="Recorded traffic" description={`${nas || 'All NAS'} · last ${days} days · reported byte buckets`}><RegistryQueryStatus name="Traffic samples" failed={trends.isError} available={!!trends.data} refreshing={trends.isFetching} onRetry={() => void trends.refetch()} /><OperationalUsageChart points={trends.data} loading={trends.isLoading} /></OperationalPanel>
+      <OperationalPanel title="Group membership distribution" description="Server-reported group counts; membership can span multiple groups."><RegistryQueryStatus name="Group distribution" failed={distribution.isError} available={!!distribution.data} refreshing={distribution.isFetching} onRetry={() => void distribution.refetch()} /><DataTable data={(distribution.data ?? []).map(item => ({...item,id:item.name}))} loading={distribution.isLoading} columns={[{header:'Group',accessorKey:'name',cell:item => <Button type="button" variant="ghost" size="sm" onClick={() => router.push(`/radius/profiles/${encodeURIComponent(item.name)}`)}>{item.name}</Button>},{header:'Reported members',accessorKey:'users',align:'right',size:170,cell:item => <span className="font-mono text-[11px]">{item.users.toLocaleString()}</span>}]} pageSize={10} minRows={4} borderless density="compact" /></OperationalPanel>
+      <OperationalPanel title="Latest authentication failures" description="Latest 50 global failed-authentication records; this sample is not a failure-rate denominator." actions={<Button type="button" size="sm" variant="outline" disabled={!failed.data || failed.isError} onClick={() => csvDownload(['Username','Timestamp','Reason'],failed.data!.map(item => [item.username,item.date,item.reason]),'radius-auth-failures.csv')}>Export loaded events</Button>} className="lg:col-span-2"><RegistryQueryStatus name="Authentication failures" failed={failed.isError} available={!!failed.data} refreshing={failed.isFetching} onRetry={() => void failed.refetch()} /><div className="[&_table]:min-w-[800px]"><DataTable<FailureRow> data={(failed.data ?? []).map((item,index) => ({...item,id:`${item.username}:${item.date}:${index}`}))} loading={failed.isLoading} columns={[{header:'Account',accessorKey:'username',size:220},{header:'Timestamp',accessorKey:'date',size:210,cell:item => <span className="text-[11px]">{date(item.date)}</span>},{header:'Reported reason',accessorKey:'reason',cell:item => <span className="block truncate text-[11px]" title={item.reason}>{item.reason}</span>}]} minRows={4} pageSize={10} tableLayout="fixed" borderless rowClassName="h-[72px]" emptyTitle="No failed authentication records loaded" /></div></OperationalPanel>
+      <OperationalPanel title="Operator actions" description="Actions use explicit confirmation and retain errors; existing session closure must be verified separately." className="lg:col-span-2"><div className="flex flex-wrap gap-2 p-4"><Button type="button" size="sm" variant="outline" disabled={exporting} onClick={() => void exportNas()}>{exporting ? 'Exporting…' : 'Export NAS inventory'}</Button>{canWrite && <><Button type="button" size="sm" variant="outline" disabled={mutation.isPending} onClick={() => {setActionError('');setAction('reconcile');}}>Reconcile stale accounting</Button><Button type="button" size="sm" variant="outline" disabled={mutation.isPending} onClick={() => {setActionError('');setAction('quota');}}>Request quota enforcement</Button></>}<Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/users')}>Users</Button><Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/guests')}>Guests</Button><Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/profiles')}>Profiles / QoS</Button><Button type="button" size="sm" variant="outline" onClick={() => router.push('/policy')}>Policy</Button></div></OperationalPanel>
+    </div>
+    {action && canWrite && <RegistryEditorDialog open title={action === 'quota' ? 'Request quota enforcement' : 'Reconcile stale accounting'} description={action === 'quota' ? 'The quota service may send disconnect requests for accounts above configured limits.' : 'Close accounting records older than the 60-minute stale threshold.'} busy={mutation.isPending} dirty={false} error={actionError} onClose={() => setAction(null)} onSubmit={event => {event.preventDefault();void runAction();}} submitLabel={action === 'quota' ? 'Request enforcement' : 'Reconcile accounting'}><p className="text-[12px] text-muted-foreground">Review the scope before submitting. Returned request counts do not establish that every device has disconnected.</p></RegistryEditorDialog>}
+  </div>;
 }

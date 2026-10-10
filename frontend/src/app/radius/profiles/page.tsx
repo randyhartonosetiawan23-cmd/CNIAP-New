@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from '@/lib/next-compat';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
@@ -34,10 +35,11 @@ export default function RadiusProfilesPage() {
 }
 
 function ProfilesWorkspace({ canWrite }: { canWrite: boolean }) {
+  const router = useRouter(), params = useSearchParams();
   const { showSuccess, showError } = useToast(), { confirmDelete } = useConfirmAction();
-  const [activeTab, setActiveTab] = useState<'groups' | 'qos'>('groups');
+  const [activeTab, setActiveTab] = useState<'groups' | 'qos'>(params.get('view') === 'qos' ? 'qos' : 'groups');
   const [cadence, setCadence] = useState<'30' | '45' | '60'>('30');
-  const [profileFilters, setProfileFilters] = useState<ProfileFilters>(DEFAULT_PROFILE_FILTERS);
+  const [profileFilters, setProfileFilters] = useState<ProfileFilters>({ ...DEFAULT_PROFILE_FILTERS, query: params.get('search') ?? '' });
   const [bandwidthFilters, setBandwidthFilters] = useState<BandwidthFilters>(DEFAULT_BANDWIDTH_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const [editor, setEditor] = useState<{ kind: 'profile'; record: RadiusProfile | null } | { kind: 'bandwidth'; record: BandwidthProfile | null } | null>(null);
@@ -94,7 +96,7 @@ function ProfilesWorkspace({ canWrite }: { canWrite: boolean }) {
         <RegistryQueryStatus name="Service profiles" failed={profileQuery.isError} available={profileQuery.data != null} refreshing={profileQuery.isFetching} onRetry={() => void profileQuery.refetch()} />
         <RegistryQueryStatus name="QoS templates" failed={bandwidthQuery.isError} available={bandwidthQuery.data != null} refreshing={bandwidthQuery.isFetching} onRetry={() => void bandwidthQuery.refetch()} />
         <section id="profile-panel-groups" role="tabpanel" aria-labelledby="profile-tab-groups" tabIndex={0} hidden={activeTab !== 'groups'} className="mt-2">
-          {activeTab === 'groups' && <ProfileTable data={matchingProfiles} bwProfiles={bandwidth} bandwidthAvailable={bandwidthQuery.data != null} loading={profileQuery.isLoading} onEdit={record => setEditor({ kind: 'profile', record })} onDelete={record => remove(record, 'profile')} onInspect={setInspection} canWrite={canWrite} busy={busy} />}
+          {activeTab === 'groups' && <ProfileTable data={matchingProfiles} bwProfiles={bandwidth} bandwidthAvailable={bandwidthQuery.data != null} loading={profileQuery.isLoading} onEdit={record => setEditor({ kind: 'profile', record })} onDelete={record => remove(record, 'profile')} onInspect={setInspection} onOpenDetails={record => router.push(`/radius/profiles/${encodeURIComponent(record.name)}`)} canWrite={canWrite} busy={busy} />}
         </section>
         <section id="profile-panel-qos" role="tabpanel" aria-labelledby="profile-tab-qos" tabIndex={0} hidden={activeTab !== 'qos'} className="mt-2">
           {activeTab === 'qos' && <BandwidthProfileTable data={matchingBandwidth} loading={bandwidthQuery.isLoading} onEdit={record => setEditor({ kind: 'bandwidth', record })} onDelete={record => remove(record, 'bandwidth')} onInspect={setInspection} canWrite={canWrite} busy={busy} />}

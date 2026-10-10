@@ -1,641 +1,108 @@
-// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Route Tabler icon imports through the application icon registry.
-// REASON  : Keep the external icon package behind one frontend-owned boundary.
-// IMPACT  : Frontend icon source boundary only; component behavior remains unchanged.
-// REF     : UI-ICON-SYSTEM-2026-09-17
+'use client';
 
-"use client";
+import { useRef, useState } from 'react';
+import { useParams, useRouter } from '@/lib/next-compat';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/context/ToastContext';
+import { useOperationalAction, useOperationalQuery } from '@/hooks/useOperationalQuery';
+import { radiusWorkspaceApi as api } from '@/services/radius-workspace-api';
+import { disconnectSession, disconnectUserSessions } from '@/services/radius-api';
+import { RegistryPageHeader } from '@/components/ui/RegistryPageHeader';
+import { RegistryQueryStatus } from '@/components/ui/RegistryQueryStatus';
+import { RegistryEditorDialog } from '@/components/ui/RegistryEditorDialog';
+import { DataTable, type Column } from '@/components/ui/DataTable';
+import { Button } from '@/components/ui/Button';
+import { UserAvatar, ConnectionTwoWay, DataBase, Layers, Mobile, ChevronLeft } from '@/lib/icons/carbon';
+import { OperationalKpis, OperationalPanel, OperationalEmpty, OperationalTabs, OperationalFacts } from '@/components/features/radius/operations/OperationalWorkspace';
+import { formatOperationalBytes as bytes, formatOperationalDate as date, formatAccountRate, readQuotaNumber, latestDeviceObservation, workspaceSync, csvDownload } from '@/components/features/radius/operations/radius-operations.utils';
+import { SessionStatusBadge } from '@/components/features/radius/sessions/SessionTableCells';
+import { sessionTableFooter } from '@/components/features/radius/sessions/SessionTableFooter';
+import { CoAAuditLog } from '@/components/features/radius/CoAAuditLog';
+import type { RadiusSession, AccountingRecord } from '@/types';
+import type { UserDevice, UserDomain } from '@/services/radius-api';
 
-// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Normalize the RADIUS user forensic route to the enterprise visual contract.
-// REASON  : The route retained bespoke hex/zinc surfaces, elevated panels, and undersized controls.
-// IMPACT  : RADIUS user-detail presentation and accessibility only; data hooks and actions are unchanged.
-// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
-
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Replaced the redundant Quota limits configuration form with an elegant real-time Quota Usage Monitoring telemetry panel
-// REASON : User instruction: Quota Limits are already administrated in User Create/Edit actions. Detail page must focus strictly on real-time quota & bandwidth consumption monitoring.
-// IMPACT : RADIUS User Detailed forensic management card layout, local states, and live query binding
-// REF : RADIUS-QUOTA-MONITORING-DASHBOARD
-
-import React from "react";
-import { useParams, useRouter } from "@/lib/next-compat";
-import { 
- IconShieldCheck as ShieldCheck, 
- IconClock as Clock, 
- IconArrowLeft as ArrowLeft, 
- IconBan as Ban,
- IconGlobe as Globe,
- IconRadar as Radar,
- IconNetwork as Network,
- IconGauge as Gauge,
- IconDatabase as Database,
- IconChartLine as ChartLine,
- IconClipboardList as ClipboardList,
- IconSortAscending as SortAscending,
- IconSortDescending as SortDescending,
- IconWifi as Wifi,
- IconCpu as Cpu,
- IconDeviceMobile as DeviceMobile,
- IconDeviceTablet as DeviceTablet,
- IconDeviceLaptop as DeviceLaptop,
- IconDeviceDesktop as DeviceDesktop,
- IconPrinter as Printer,
- IconCameraFilled as Camera,
- IconHelpCircle as HelpCircle,
- IconBrandApple as Apple,
- IconBrandAndroid as Android,
- IconBrandWindows as Windows,
- IconChevronRight as ChevronRight
-} from "@/lib/icons";
-import { Button } from "@/components/ui/Button";
-import { ScrollArea } from "@/components/ui/ScrollArea";
-import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
-import { useRadiusUser, useActiveSessions, useUserUsage, useUserDevices, useUserDomains, useUserQuotaUsage } from "@/hooks/useRadiusData";
-import { format } from "date-fns";
-import { CoAAuditLog } from "@/components/features/radius/CoAAuditLog";
-import { cn } from "@/lib/utils";
-import { disconnectSession, disconnectUserSessions, type UserDevice } from "@/services/radius-api";
-import { useToast } from "@/context/ToastContext";
-import { useConfirmAction } from "@/hooks/useConfirmAction";
-
-// [2026-05-12] Antigravity
-// CHANGE : Removed local UserDevice duplicate; imported from radiusApi for SSoT
-// REASON : Eliminated 'null vs undefined' type conflict—radiusApi is the canonical source
-// IMPACT : User forensic telemetry identity radar widget
-// REF : NOC-DEVICE-INTELLIGENCE-V2
-
-const DEVICE_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {
- access_point: Wifi,
- iot: Cpu,
- phone: DeviceMobile,
- tablet: DeviceTablet,
- laptop: DeviceLaptop,
- pc: DeviceDesktop,
- printer: Printer,
- camera: Camera,
- unknown: HelpCircle,
-};
-
-const OS_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {
- 'iOS': Apple,
- 'macOS': Apple,
- 'Android': Android,
- 'Windows': Windows,
-};
-
-interface UserDomain {
- domain: string;
- hits: number;
-}
+type SessionRow = RadiusSession & { id:string };
+type DeviceRow = UserDevice & { id:string };
+type DomainRow = UserDomain & { id:string };
 
 export default function UserForensicPage() {
- const params = useParams();
- const router = useRouter();
- const username = params.username as string;
-
- const { data: user, isLoading: userLoading } = useRadiusUser(username);
- const { data: sessions, isLoading: sessionsLoading } = useActiveSessions({ username });
- const { data: usage, isLoading: usageLoading } = useUserUsage(username);
- const { data: devices, isLoading: devicesLoading } = useUserDevices(username);
- 
- const [domainGranularity, setDomainGranularity] = React.useState<'1h' | '1d' | '1w' | '1m' | '1y'>('1d');
- const { data: domains, isLoading: domainsLoading } = useUserDomains(username, domainGranularity);
-
- const [domainSort, setDomainSort] = React.useState<'asc' | 'desc'>('desc');
- const [sessionsSort, setSessionsSort] = React.useState<'asc' | 'desc'>('desc');
- const [actionLoading, setActionLoading] = React.useState<string | null>(null);
- const { showSuccess, showError } = useToast();
- const { confirmAction } = useConfirmAction();
-
- const { data: quotaUsage, isLoading: quotaUsageLoading } = useUserQuotaUsage(username);
-
- const handleForceDisconnect = async (nasIp: string, sessionId: string) => {
- setActionLoading(sessionId);
- try {
- await disconnectSession({ nas_ip: nasIp, username, session_id: sessionId });
- showSuccess("Disconnect Sent", "RADIUS PoD signal dispatched to NAS.");
- } catch (error) {
- showError("Command Failed", (error as Error).message);
- } finally {
- setActionLoading(null);
- }
- };
-
- const handleRevokeAll = () => {
- confirmAction({
- title: "Emergency Revocation",
- message: `Terminate all ${sessions?.length || 0} active sessions for ${username}?`,
- onConfirm: async () => {
- setActionLoading('revoke_all');
- try {
- const res = await disconnectUserSessions(username);
- showSuccess("Revocation Triggered", `Signaled ${res.disconnected} sessions to terminate.`);
- } catch (error) {
- showError("Revocation Failed", (error as Error).message);
- } finally {
- setActionLoading(null);
- }
- },
- type: "danger"
- });
- };
-
- if (userLoading || !user) {
- return (
-  <div className="min-h-screen bg-background p-4 md:p-8">
-  <div className="space-y-8 animate-pulse pb-20">
-  <div className="h-20 bg-surface-2 border border-border w-full" />
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-  {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-surface-2 border border-border" />)}
- </div>
- </div>
- </div>
- );
- }
-
- return (
-  <div data-testid="user-forensic-page" className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 flex flex-col">
-  {/* Strict NOC-Grade Header & Breadcrumbs */}
-  <header data-ui-contract="page-header" className="relative z-10 flex min-h-[72px] flex-col justify-between gap-4 border border-border bg-surface-1 rounded-none px-4 py-4 md:px-5">
- <div className="flex items-center gap-3 text-[11px] font-mono tracking-tight w-full justify-between">
- <div className="flex items-center gap-3">
- <Button 
- variant="ghost" 
-  className="bg-transparent hover:bg-surface-highlight border border-border text-foreground-muted hover:text-foreground h-9 px-3 rounded-none font-bold tracking-tight transition-colors"
- onClick={() => router.back()}
- >
- <ArrowLeft className="w-3 h-3 mr-1.5" />
- Return
- </Button>
-  <div className="h-3 w-px bg-border" />
-  <div className="flex items-center gap-2 text-foreground-muted">
-  <span className="hover:text-foreground-secondary cursor-pointer">Radius</span>
- <span>/</span>
-  <span className="hover:text-foreground-secondary cursor-pointer">Identities</span>
- <span>/</span>
-  <span className="text-foreground font-bold px-1.5 py-0.5 bg-surface-2 border border-border">{username}</span>
- </div>
- </div>
- 
- <div className="flex items-center gap-2">
- <Button 
- variant="outline" 
- disabled={actionLoading === 'revoke_all'}
-  className="border-rose-500/30 bg-surface-1 text-rose-400 hover:bg-rose-500 hover:text-white h-9 px-3 rounded-none font-bold text-[10px] transition-colors"
- onClick={handleRevokeAll}
- title="Terminate all active user sessions globally"
- >
- <Ban className={cn("w-3 h-3 mr-1.5", actionLoading === 'revoke_all' && "animate-spin")} />
- {actionLoading === 'revoke_all' ? "Signaling..." : "Force kill all sessions"}
- </Button>
- </div>
- </div>
- </header>
-
-  <main className="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6">
-  <div className="flex w-full max-w-[1600px] mx-auto flex-col gap-6">
- 
- {/* TOP METRICS STRIP: Dense, 4-col, separate rounded cards */}
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-background">
-  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
- <div className="flex flex-col gap-0.5">
-  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Active Sessions</span>
- <span className="text-xl font-black text-blue-400 font-mono tracking-tight">{sessions?.length || 0}</span>
- </div>
-  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-blue-400/80 transition-colors">
- <Network size={16} strokeWidth={1.5} />
- </div>
- </div>
-  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
- <div className="flex flex-col gap-0.5">
-  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Total Usage</span>
- <span className="text-xl font-black text-emerald-400 font-mono tracking-tight">
- {(() => {
- const bytes = (usage?.total_bytes_in || 0) + (usage?.total_bytes_out || 0);
- if (bytes === 0) return "0.0 MB";
- const mb = bytes / (1024 * 1024);
- return mb > 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB";
- })()}
- </span>
- </div>
-  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-emerald-400/80 transition-colors">
- <Gauge size={16} strokeWidth={1.5} />
- </div>
- </div>
-  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
- <div className="flex flex-col gap-0.5">
-  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Identity Profile</span>
-  <span className="text-[13px] font-black text-foreground mt-1 truncate max-w-[150px]">{user.groups?.[0] || 'Default'}</span>
- </div>
-  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-foreground-secondary transition-colors">
- <ShieldCheck size={16} strokeWidth={1.5} />
- </div>
- </div>
-  <div className="bg-surface-1 border border-border rounded-none p-4 flex items-center justify-between group hover:bg-surface-highlight/20 transition-colors duration-200">
- <div className="flex flex-col gap-0.5">
-  <span className="text-[10px] font-bold text-foreground-muted tracking-tight tracking-widest">Last Seen</span>
-  <span className="text-[13px] font-black text-foreground mt-1">
- {sessions?.[0]?.acct_start_time ? format(new Date(sessions?.[0]?.acct_start_time), "MMM dd, HH:mm") : "Offline"}
- </span>
- </div>
-  <div className="w-8 h-8 rounded-none bg-surface-2 border border-border flex items-center justify-center text-foreground-muted group-hover:text-foreground-secondary transition-colors">
- <Clock size={16} strokeWidth={1.5} />
- </div>
- </div>
- </div>
-
- {/* MAIN GRID: 12 Columns for precise control */}
- <div className="grid grid-cols-12 gap-6">
- 
- {/* LEFT COLUMN: Quota & Active Orbits (Span 4) */}
- <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
- {/* Usage Metrics Panel */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-fit shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
-  <Database size={14} className="text-foreground-secondary" />
-  <h3 className="text-[11px] font-bold text-foreground tracking-wide">Usage Metrics</h3>
- </div>
- <div className="p-4">
- {usageLoading ? (
-  <div className="h-16 animate-pulse bg-surface-2" />
- ) : usage ? (
- <div className="flex flex-col gap-3">
-  <div className="flex justify-between items-center pb-2 border-b border-border/60">
-  <span className="text-[10px] text-foreground-muted">Upload (Ingress)</span>
-  <span className="text-[11px] font-mono font-bold text-foreground-secondary">{(usage.total_bytes_in / (1024**2)).toFixed(2)} MB</span>
- </div>
-  <div className="flex justify-between items-center pb-2 border-b border-border/60">
-  <span className="text-[10px] text-foreground-muted">Download (Egress)</span>
- <span className="text-[11px] font-mono font-bold text-emerald-400">{(usage.total_bytes_out / (1024**2)).toFixed(2)} MB</span>
- </div>
- </div>
- ) : (
-  <div className="py-6 text-center text-foreground-muted text-[10px]">No consumption data available</div>
- )}
- </div>
- </div> {/* Active Quota Monitoring Panel */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-fit shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
-  <Gauge size={14} className="text-foreground-secondary" />
-  <h3 className="text-[11px] font-bold text-foreground tracking-wide">Active Quota Monitoring</h3>
- </div>
- <div className="p-4 space-y-4">
- {quotaUsageLoading ? (
- <div className="space-y-3 py-2 animate-pulse">
-  <div className="h-3 bg-surface-2 rounded-none w-1/3" />
-  <div className="h-2 bg-surface-2 rounded-none" />
-  <div className="h-3 bg-surface-2 rounded-none w-1/4" />
-  <div className="h-2 bg-surface-2 rounded-none" />
- </div>
- ) : (
- (() => {
- // Handle both hyphenated response and snake_case backup.
- const usageObj = (quotaUsage ?? {}) as unknown as Record<string, unknown>;
- const readUsageNumber = (...keys: string[]) => {
- for (const key of keys) {
- const value = usageObj[key];
- if (typeof value === 'number') return value;
- if (typeof value === 'string') {
- const parsed = Number(value);
- if (Number.isFinite(parsed)) return parsed;
- }
- }
- return 0;
- };
- const dailyTime = readUsageNumber("Usage-Time-Daily", "daily_time_seconds");
- const dailyData = readUsageNumber("Usage-Data-Daily-Total", "daily_data_bytes");
- const monthlyTime = readUsageNumber("Usage-Time-Monthly", "monthly_time_seconds");
- const monthlyData = readUsageNumber("Usage-Data-Monthly-Total", "monthly_data_bytes");
-
- const limitDataMb = user?.data_quota_mb || 0;
- const limitTimeHours = user?.time_quota_hours || 0;
-
- const consumedDataMb = monthlyData / (1024 * 1024);
- const consumedTimeHours = monthlyTime / 3600;
-
- const dataPercent = limitDataMb > 0 ? Math.min((consumedDataMb / limitDataMb) * 100, 100) : 0;
- const timePercent = limitTimeHours > 0 ? Math.min((consumedTimeHours / limitTimeHours) * 100, 100) : 0;
-
- return (
- <div className="space-y-4">
- {/* Data Quota */}
- <div className="space-y-1.5">
- <div className="flex justify-between items-end">
-  <span className="text-[9px] font-black tracking-wider text-foreground-muted">Data Quota Limit</span>
-  <span className="text-[11px] font-mono font-bold text-foreground-secondary">
- {limitDataMb > 0 ? (
- <>
-  <span className="text-foreground">{consumedDataMb.toFixed(1)}</span>
-  <span className="text-foreground-muted text-[10px]"> / {limitDataMb} MB</span>
- </>
- ) : (
- <span className="text-emerald-400 font-bold text-[9px] tracking-wider">Unlimited</span>
- )}
- </span>
- </div>
- {limitDataMb > 0 ? (
-  <div className="w-full h-1.5 bg-surface-0 rounded-none overflow-hidden border border-border">
- <div 
- className={cn(
-  "h-full rounded-none transition-[width,background-color] duration-200",
- dataPercent > 90 ? "bg-red-500" : dataPercent > 75 ? "bg-amber-500" : "bg-emerald-400"
- )} 
- style={{ width: `${dataPercent}%` }}
- />
- </div>
- ) : null}
- </div>
-
- {/* Time Quota */}
- <div className="space-y-1.5">
- <div className="flex justify-between items-end">
-  <span className="text-[9px] font-black tracking-wider text-foreground-muted">Time Quota Limit</span>
-  <span className="text-[11px] font-mono font-bold text-foreground-secondary">
- {limitTimeHours > 0 ? (
- <>
-  <span className="text-foreground">{consumedTimeHours.toFixed(1)}</span>
-  <span className="text-foreground-muted text-[10px]"> / {limitTimeHours} hrs</span>
- </>
- ) : (
- <span className="text-blue-400 font-bold text-[9px] tracking-wider">Unlimited</span>
- )}
- </span>
- </div>
- {limitTimeHours > 0 ? (
-  <div className="w-full h-1.5 bg-surface-0 rounded-none overflow-hidden border border-border">
- <div 
- className={cn(
-  "h-full rounded-none transition-[width,background-color] duration-200",
- timePercent > 90 ? "bg-red-500" : timePercent > 75 ? "bg-amber-500" : "bg-blue-400"
- )} 
- style={{ width: `${timePercent}%` }}
- />
- </div>
- ) : null}
- </div>
-
- {/* Detailed Telemetry Grid */}
-  <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-3 text-[10px]">
-  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
-  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Daily Data Used</div>
-  <div className="font-mono font-bold text-foreground-secondary mt-0.5">{(dailyData / (1024**2)).toFixed(2)} MB</div>
- </div>
-  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
-  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Daily Time Used</div>
-  <div className="font-mono font-bold text-foreground-secondary mt-0.5">{(dailyTime / 60).toFixed(0)} min</div>
- </div>
- </div>
-
- {/* Speed Limit Passive Info */}
- <div className="grid grid-cols-2 gap-3 text-[10px]">
-  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
-  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Download Limit</div>
-  <div className="font-mono font-bold text-foreground-secondary mt-0.5">
- {user?.bandwidth_limit_kbps ? `${(user.bandwidth_limit_kbps / 1024).toFixed(1)} Mbps` : "No Limit"}
- </div>
- </div>
-  <div className="bg-surface-0 p-2 rounded-none border border-border/60">
-  <div className="text-foreground-muted tracking-widest text-[8px] font-black">Upload Limit</div>
-  <div className="font-mono font-bold text-foreground-secondary mt-0.5">
- {user?.upload_limit_kbps ? `${(user.upload_limit_kbps / 1024).toFixed(1)} Mbps` : "No Limit"}
- </div>
- </div>
- </div>
- </div>
- );
- })()
- )}
- </div>
- </div>
-
- {/* Active Orbits Panel */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col flex-1 min-h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center justify-between">
- <div className="flex items-center gap-2">
- <Network size={14} className="text-blue-400" />
- <h3 className="text-[11px] font-bold text-blue-400/90 tracking-wide">Active Sessions</h3>
- </div>
-   <Button
-   variant="ghost"
-   size="sm"
-  className="h-9 w-9 p-0 hover:bg-surface-highlight text-foreground-muted"
-  aria-label="Sort active sessions"
- onClick={() => setSessionsSort(sessionsSort === 'asc' ? 'desc' : 'asc')}
- >
- {sessionsSort === 'desc' ? <SortDescending size={12} /> : <SortAscending size={12} />}
- </Button>
- </div>
- <ScrollArea className="flex-1 p-3">
- {sessionsLoading ? (
- <div className="space-y-2">
-  {[1, 2].map(i => <div key={i} className="h-20 bg-surface-2/50 border border-border animate-pulse" />)}
- </div>
- ) : sessions && sessions.length > 0 ? (
- <div className="space-y-3">
- {[...sessions].sort((a, b) => {
- const timeA = a.acct_start_time ? new Date(a.acct_start_time).getTime() : 0;
- const timeB = b.acct_start_time ? new Date(b.acct_start_time).getTime() : 0;
- return sessionsSort === 'desc' ? timeB - timeA : timeA - timeB;
- }).map((session, idx) => (
-  <div key={idx} className="bg-surface-0/40 border border-border p-3 flex flex-col gap-3 group rounded-none hover:border-border-strong transition-colors">
-  <div className="flex items-center justify-between border-b border-border/60 pb-2">
- <span className="text-[11px] font-mono font-bold text-emerald-400">{session.framed_ip_address}</span>
-  <span className="text-[9px] font-mono text-foreground-muted bg-surface-2 px-1 border border-border">{session.nas_ip_address}</span>
- </div>
- <div className="flex flex-col gap-0.5 mt-1">
- <div className="flex items-center gap-1.5 overflow-hidden">
-  <span className="text-[10px] font-bold text-foreground truncate">{session.hostname || session.vendor || 'Unknown Device'}</span>
- {session.os && (
-  <span className="text-[8px] font-bold text-foreground-muted bg-surface-2 border border-border px-1 tracking-tighter shrink-0">{session.os}</span>
- )}
- </div>
-  <span className="text-[10px] font-mono text-foreground-muted">{session.mac_address || 'No MAC'}</span>
- </div>
-  <div className="flex items-center justify-between mt-auto pt-2 border-t border-border/60">
-  <span className="text-[9px] font-mono text-foreground-muted">ID: {session.acct_session_id?.substring(0, 8)}</span>
- <Button 
- size="sm" 
- disabled={actionLoading === session.acct_session_id || !session.nas_ip_address || !session.acct_session_id}
-  className="h-9 px-3 bg-surface-2 hover:bg-rose-500 hover:text-white border border-border transition-colors text-[9px] font-bold rounded-none"
- onClick={() => {
- if (session.nas_ip_address && session.acct_session_id) {
- handleForceDisconnect(session.nas_ip_address, session.acct_session_id);
- }
- }}
- >
- {actionLoading === session.acct_session_id ? "..." : "Terminate"}
- </Button>
- </div>
- </div>
- ))}
- </div>
- ) : (
- <div className="flex flex-col items-center justify-center py-16 opacity-30">
-  <Network size={32} className="text-foreground-muted mb-2" />
-  <p className="text-[10px] font-bold text-foreground-muted">No active sessions detected</p>
- </div>
- )}
- </ScrollArea>
- </div>
- </div>
-
- {/* MIDDLE COLUMN: Radar & Domains (Span 4) */}
- <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
- {/* Device Radar */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
- <Radar size={14} className="text-emerald-400" />
- <h3 className="text-[11px] font-bold text-emerald-400/90 tracking-wide">Identity Radar</h3>
- </div>
- <ScrollArea className="flex-1 p-3">
- {devicesLoading ? (
- <div className="space-y-2">
-  {[1, 2, 3].map(i => <div key={i} className="h-10 bg-surface-2/50 border border-border animate-pulse" />)}
- </div>
- ) : devices && devices.length > 0 ? (
- <div className="flex flex-col gap-1">
- {devices.map((dev: UserDevice, i: number) => {
- const DevIcon = DEVICE_ICON_MAP[dev.device_type ?? 'unknown'] ?? HelpCircle;
- const OsIcon = dev.os?.family ? OS_ICON_MAP[dev.os.family] : null;
- 
- return (
-  <div key={i} className="flex items-center gap-3 p-2 border-b border-border/60 last:border-0 hover:bg-surface-highlight/40 group">
-  <div className="w-8 h-8 flex items-center justify-center bg-surface-2 border border-border shrink-0 relative rounded-none">
- <DevIcon size={14} className="text-emerald-400/80" />
- {OsIcon && (
-  <div className="absolute -bottom-1 -right-1 bg-surface-0 p-[1px] border border-border rounded-none">
-  <OsIcon size={8} className="text-foreground-muted" />
- </div>
- )}
- </div>
- <div className="flex flex-col gap-0 flex-1 min-w-0">
- <div className="flex items-center gap-2">
-  <span className="text-[10px] font-bold text-foreground truncate">
- {dev.hostname || dev.vendor}
- </span>
- {dev.is_randomized && (
-  <span className="text-[8px] font-bold text-amber-400/70 bg-amber-400/10 border border-amber-400/20 px-1 rounded-none shrink-0">Randomized</span>
- )}
- </div>
- <div className="flex items-center gap-1.5 overflow-hidden">
-  <span className="text-[9px] font-mono text-foreground-muted shrink-0">{dev.mac}</span>
- {dev.hostname && (
- <>
-  <ChevronRight size={8} className="text-foreground-muted shrink-0" />
-  <span className="text-[9px] font-bold text-foreground-muted truncate">{dev.vendor}</span>
- </>
- )}
- </div>
- </div>
- <div className="flex flex-col items-end gap-1 shrink-0">
-  <span className="text-[10px] font-mono font-bold text-foreground-muted">{dev.session_count} <span className="opacity-50 font-sans">Sessions</span></span>
- {dev.os?.family && (
-  <span className="text-[8px] font-bold text-foreground-muted bg-surface-2 border border-border px-1 tracking-tighter rounded-none">{dev.os.family}</span>
- )}
- </div>
- </div>
- );
- })}
- </div>
- ) : (
-  <div className="py-12 text-center text-foreground-muted text-[10px]">No historic devices identified</div>
- )}
- </ScrollArea>
- </div>
-
- {/* L7 Domain Horizon */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col flex-1 min-h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center justify-between">
- <div className="flex items-center gap-2">
- <Globe size={14} className="text-indigo-400" />
- <h3 className="text-[11px] font-bold text-indigo-400/90 tracking-wide">L7 Forensics Layer</h3>
- </div>
- <div className="flex items-center gap-2">
- <Button 
- variant="ghost" 
- size="sm" 
-  className="h-9 w-9 p-0 hover:bg-surface-highlight text-foreground-muted"
-  aria-label="Sort domain activity"
- onClick={() => setDomainSort(domainSort === 'asc' ? 'desc' : 'asc')}
- >
- {domainSort === 'desc' ? <SortDescending size={12} /> : <SortAscending size={12} />}
- </Button>
- <select
- value={domainGranularity}
- onChange={(e) => setDomainGranularity(e.target.value as '1h' | '1d' | '1w' | '1m' | '1y')}
-  className="bg-surface-0 border border-border text-foreground-secondary hover:text-foreground text-[9px] font-bold px-2 py-0.5 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer h-9"
- >
- <option value="1h">Last Hour</option>
- <option value="1d">Last 24 Hours</option>
- <option value="1w">Last 7 Days</option>
- <option value="1m">Last 30 Days</option>
- </select>
- </div>
- </div>
- <ScrollArea className="flex-1 p-3">
- {domainsLoading ? (
- <div className="space-y-2">
-  {[1, 2, 3, 4, 5].map(i => <div key={i} className="h-8 bg-surface-2/50 border border-border flex-1 animate-pulse" />)}
- </div>
- ) : domains && domains.length > 0 ? (
- <div className="flex flex-col">
- {[...domains].sort((a, b) => domainSort === 'desc' ? b.hits - a.hits : a.hits - b.hits).map((dom: UserDomain, i: number) => (
-  <div key={i} className="flex items-center justify-between p-2 border-b border-border/60 hover:bg-surface-highlight/30 transition-colors">
-  <span className="text-[10px] font-mono text-foreground-secondary truncate max-w-[200px]">{dom.domain}</span>
- <span className="text-[10px] font-mono font-bold text-indigo-400/80">{dom.hits} <span className="opacity-50 font-sans">Hits</span></span>
- </div>
- ))}
- </div>
- ) : (
-  <div className="py-12 text-center text-foreground-muted text-[10px]">No activity patterns correlated</div>
- )}
- </ScrollArea>
- </div>
-
- </div>
-
- {/* RIGHT COLUMN: Trend Chart & Audit Log (Span 4) */}
- <div className="col-span-12 lg:col-span-4 flex flex-col gap-6">
- {/* Trend Chart Panel */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col h-[300px] overflow-hidden shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center justify-between">
- <div className="flex items-center gap-2">
-  <ChartLine size={14} className="text-foreground-muted" />
-  <h3 className="text-[11px] font-bold text-foreground-secondary tracking-wide">Historical Throughput Trend</h3>
- </div>
- </div>
- <div className="p-4 flex-1 w-full relative">
- <TrafficTrendChart 
- title=""
- username={username}
- height={220}
- compact={true}
- showControls={false}
- />
- </div>
- </div>
- 
- {/* Audit Log Panel */}
-  <div data-ui-contract="forensic-panel" className="bg-surface-1 border border-border rounded-none flex flex-col flex-1 min-h-[300px] shadow-none hover:border-border-strong transition-colors duration-200">
-  <div className="border-b border-border p-3 bg-surface-2 flex items-center gap-2">
-  <ClipboardList size={14} className="text-foreground-muted" />
-  <h3 className="text-[11px] font-bold text-foreground-secondary tracking-wide">System Audit Trail</h3>
- </div>
- <div className="p-3 flex-1 overflow-hidden">
- <CoAAuditLog username={username} limit={10} />
- </div>
- </div>
-
- </div>
- </div>
- </div>
- </main>
- </div>
- );
+  const { username = '' } = useParams(); const { user, loading, hasPermission } = useAuth();
+  if (loading) return <p role="status" className="p-5 text-sm text-muted-foreground">Checking account access…</p>;
+  if (!hasPermission('radius:read')) return <p role="alert" className="p-5 text-sm text-muted-foreground">RADIUS read permission is required to view this account.</p>;
+  return <UserDetails key={`${user?.id}:${username}`} username={username} canWrite={hasPermission('radius:write')} />;
 }
-// [DATE: 2026-09-16] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Adopt the shared operational page-header geometry.
-// REASON  : RADIUS user details retained a bespoke sticky toolbar that diverged from standard route headers.
-// IMPACT  : RADIUS user-detail header presentation only.
-// REF     : UI-CONSISTENCY-CONTRACT-2026-09-16
+
+function UserDetails({ username, canWrite }: { username: string; canWrite: boolean }) {
+  const router = useRouter(), { showSuccess } = useToast(), { hasPermission } = useAuth();
+  const [tab, setTab] = useState('overview'), [domainWindow, setDomainWindow] = useState('1d');
+  const [target, setTarget] = useState<RadiusSession | 'all' | null>(null), [actionError, setActionError] = useState('');
+  const actionLock = useRef(false);
+  const mutation = useOperationalAction('radius:write', ['user-details']);
+  const userQuery = useOperationalQuery(['user-details', username, 'record'], 'radius:read', signal => api.user(username, signal));
+  const sessionQuery = useOperationalQuery(['user-details', username, 'sessions'], 'radius:read', signal => api.sessions(username, signal), { interval: mutation.isPending ? false : 30000 });
+  const usageQuery = useOperationalQuery(['user-details', username, 'usage'], 'radius:read', signal => api.usage(username, signal));
+  const quotaQuery = useOperationalQuery(['user-details', username, 'quota'], 'radius:read', signal => api.quotas(username, signal));
+  const deviceQuery = useOperationalQuery(['user-details', username, 'devices'], 'radius:read', signal => api.devices(username, signal));
+  const domainQuery = useOperationalQuery(['user-details', username, 'domains', domainWindow], 'radius:read', signal => api.domains(username, domainWindow, signal), { enabled: tab === 'domains' });
+  const accountingQuery = useOperationalQuery(['user-details', username, 'accounting'], 'radius:read', signal => api.accounting(username, signal), { enabled: tab === 'accounting' });
+  const record = userQuery.data, sessions:SessionRow[] = (sessionQuery.data ?? []).map((row,index) => ({...row,id:`${row.nas_ip_address}:${row.acct_session_id ?? index}`})), usage = usageQuery.data, busy = mutation.isPending;
+  const sync = workspaceSync([userQuery, sessionQuery, usageQuery, quotaQuery, deviceQuery]);
+  const refresh = () => { if (busy) return; for (const query of [userQuery, sessionQuery, usageQuery, quotaQuery, deviceQuery]) void query.refetch(); if (tab === 'domains') void domainQuery.refetch(); if (tab === 'accounting') void accountingQuery.refetch(); };
+  const count = record?.active_sessions;
+  const total = usage ? usage.total_bytes_in + usage.total_bytes_out : null;
+  const disconnect = async () => {
+    if (!target || !canWrite || busy || actionLock.current) return;
+    actionLock.current = true;
+    setActionError('');
+    try {
+      if (target === 'all') { const result = await mutation.mutateAsync(() => disconnectUserSessions(username)) as Awaited<ReturnType<typeof disconnectUserSessions>>; showSuccess('Disconnect result', `${result.disconnected} request acknowledgment(s). The endpoint considers up to 20 open accounting sessions; closure is verified by a later refresh.`); }
+      else { const result = await mutation.mutateAsync(() => disconnectSession({ username, nas_ip: target.nas_ip_address!, session_id: target.acct_session_id! })) as Awaited<ReturnType<typeof disconnectSession>>; if (['error','failed'].includes(result.status)) throw new Error(result.message); showSuccess('Disconnect requested', 'The request was submitted to the NAS. Session closure is verified by refresh.'); }
+      setTarget(null);
+    } catch (error) { setActionError(error instanceof Error ? error.message : 'Could not request session disconnect.'); }
+    finally { actionLock.current = false; }
+  };
+  const sessionColumns: Column<SessionRow>[] = [
+    { id: 'device', header: 'Device / session', cell: row => <div className="min-w-0"><strong className="block truncate text-[12px]" title={row.hostname ?? row.vendor ?? undefined}>{row.hostname || row.vendor || 'Device not identified'}</strong><p className="truncate font-mono text-[10px] text-muted-foreground" title={row.acct_session_id ?? undefined}>{row.acct_session_id || 'Session ID not recorded'}</p></div> },
+    { header: 'NAS', accessorKey: 'nas_ip_address', size: 180, cell: row => <Button type="button" variant="ghost" size="sm" onClick={() => router.push(`/radius/nas?search=${encodeURIComponent(row.nas_ip_address ?? '')}`)} className="h-9 max-w-full truncate px-0 font-mono text-[11px]">{row.nas_ip_address || 'Not recorded'}</Button> },
+    { header: 'Client address', accessorKey: 'framed_ip_address', size: 170 },
+    { header: 'Session started', accessorKey: 'acct_start_time', size: 210, cell: row => <span className="text-[11px] text-muted-foreground">{date(row.acct_start_time)}</span> },
+  ];
+  const accountingColumns: Column<AccountingRecord>[] = [
+    { header: 'Session', accessorKey: 'acctsessionid', cell: row => <span className="block truncate font-mono text-[11px]" title={row.acctsessionid ?? undefined}>{row.acctsessionid ?? 'Not recorded'}</span> },
+    { header: 'NAS', accessorKey: 'nasipaddress', size: 160 }, { header: 'Started', accessorKey: 'acctstarttime', size: 210, cell: row => <span className="text-[11px]">{date(row.acctstarttime)}</span> },
+    { header: 'Recorded volume', id: 'volume', size: 170, cell: row => <span className="font-mono text-[11px]">{bytes(row.acctinputoctets + row.acctoutputoctets)}</span> },
+    { header: 'State', id: 'state', size: 130, cell: row => <SessionStatusBadge label={row.acctstoptime ? 'Closed' : 'Open accounting'} /> },
+  ];
+  const table = <div className="mt-2 [&_table]:min-w-[1000px]"><DataTable data={sessions} columns={sessionColumns} loading={sessionQuery.isLoading} pageSize={10} minRows={6} borderless footerOutside tableLayout="fixed" stickyActions actionsWidth={148} preservePageOnRefresh rowClassName="h-[72px]" emptyTitle={sessionQuery.isError && !sessionQuery.data ? 'Session snapshot unavailable' : 'No open accounting sessions'} emptyDescription="Open accounting records are not a guarantee of current device connectivity." actions={canWrite ? row => <Button type="button" size="sm" variant="outline" aria-label={`Disconnect ${row.acct_session_id}`} disabled={busy || !row.nas_ip_address || !row.acct_session_id} onClick={() => { setActionError(''); setTarget(row); }}>Disconnect</Button> : undefined} footer={value => sessionTableFooter(value, { loaded: sessions.length, scope: 'loaded open records', busy, allowPageJump: true })} /></div>;
+  const quota = (key: string, legacy: string) => readQuotaNumber(quotaQuery.data, key, legacy);
+  return <div data-testid="user-forensic-page" className="session-workspace min-h-screen min-w-0 overflow-hidden bg-background font-sans text-foreground">
+    <RegistryPageHeader title={`User: ${username}`} description="Account configuration and recorded activity" icon={<UserAvatar size={16} />} {...sync} onRefresh={refresh}>
+      <Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/users')} className="h-9 gap-2 text-[11px]"><ChevronLeft size={14} />Users</Button>
+      {canWrite && <Button type="button" size="sm" variant="outline" disabled={busy || !record || !sessionQuery.data || sessions.length === 0} onClick={() => { setActionError(''); setTarget('all'); }} className="h-9 text-[11px]">Disconnect all</Button>}
+    </RegistryPageHeader>
+    <OperationalKpis items={[
+      { title: 'Authorization', value: record ? record.is_active ? 'Enabled' : 'Disabled' : '—', icon: <UserAvatar size={16} />, loading: userQuery.isLoading, description: 'Account configuration', color: record?.is_active ? 'success' : 'neutral' },
+      { title: 'Open sessions', value: count ?? '—', icon: <ConnectionTwoWay size={16} />, loading: userQuery.isLoading, description: 'Accounting count · account', color: 'info' },
+      { title: '30-day usage', value: bytes(total), icon: <DataBase size={16} />, loading: usageQuery.isLoading, description: 'Rolling 30-day accounting', valueClassName: 'text-[18px]' },
+      { title: 'Assigned groups', value: record?.groups.length ?? '—', icon: <Layers size={16} />, loading: userQuery.isLoading, description: 'Configured memberships' },
+      { title: 'Recorded devices', value: deviceQuery.data?.length ?? '—', icon: <Mobile size={16} />, loading: deviceQuery.isLoading, description: 'Latest 10 device records' },
+    ]} />
+    <RegistryQueryStatus name="Account" failed={userQuery.isError} available={!!record} refreshing={userQuery.isFetching} onRetry={() => void userQuery.refetch()} />
+    <OperationalTabs active={tab} onChange={setTab} tabs={[{ key:'overview',label:'Overview' },{ key:'sessions',label:'Open sessions' },{ key:'devices',label:'Devices' },{ key:'domains',label:'Domain activity' },{ key:'accounting',label:'Accounting history' },...(hasPermission('audit:read') ? [{ key:'audit',label:'CoA audit' }] : [])]}>
+      {userQuery.isLoading && !record ? <OperationalEmpty title="Loading account…" /> : !record ? <OperationalEmpty title="Account unavailable" detail="The account could not be loaded. Retry the registry request or return to Users." /> : <>
+        {tab === 'overview' && <div className="grid min-w-0 gap-3 p-4 lg:grid-cols-2">
+          <OperationalPanel title="Account identity" description="Metadata and configured memberships"><OperationalFacts values={[{ label:'Username',value:record.username },{ label:'Full name',value:record.full_name || 'Not recorded' },{ label:'Department',value:record.department || 'Not recorded' },{ label:'Comment',value:record.comment || 'Not recorded' },{ label:'Access groups',value:record.groups.length ? record.groups.join(', ') : 'No groups assigned' },{ label:'Latest recorded device observation',value:date(latestDeviceObservation(deviceQuery.data)) }]} /></OperationalPanel>
+          <OperationalPanel title="Configured account limits" description="Group policy and vendor settings may add limits beyond explicit account overrides."><OperationalFacts values={[{ label:'Download override',value:formatAccountRate(record.bandwidth_limit_kbps) },{ label:'Upload override',value:formatAccountRate(record.upload_limit_kbps) },{ label:'Data quota override',value:record.data_quota_mb == null ? 'Not set on account' : `${record.data_quota_mb} MB` },{ label:'Time quota override',value:record.time_quota_hours == null ? 'Not set on account' : `${record.time_quota_hours} hours` }]} /></OperationalPanel>
+          <OperationalPanel title="Usage summary" description="Rolling 30 days; byte counters are displayed using binary units."><RegistryQueryStatus name="Usage summary" failed={usageQuery.isError} available={!!usage} refreshing={usageQuery.isFetching} onRetry={() => void usageQuery.refetch()} /><OperationalFacts values={[{ label:'Reported input',value:bytes(usage?.total_bytes_in) },{ label:'Reported output',value:bytes(usage?.total_bytes_out) },{ label:'Recorded sessions',value:usage?.total_sessions ?? '—' },{ label:'Recorded duration',value:usage ? `${(usage.total_duration_seconds / 3600).toFixed(2)} hours` : '—' }]} /></OperationalPanel>
+          <OperationalPanel title="Quota observations" description="Daily and current-calendar-month usage returned by the quota service."><RegistryQueryStatus name="Quota observations" failed={quotaQuery.isError} available={!!quotaQuery.data} refreshing={quotaQuery.isFetching} onRetry={() => void quotaQuery.refetch()} /><OperationalFacts values={[{ label:'Daily data',value:bytes(quota('daily_data_bytes','Usage-Data-Daily-Total')) },{ label:'Monthly data',value:bytes(quota('monthly_data_bytes','Usage-Data-Monthly-Total')) },{ label:'Daily time',value:quota('daily_time_seconds','Usage-Time-Daily') == null ? '—' : `${(quota('daily_time_seconds','Usage-Time-Daily')! / 3600).toFixed(2)} hours` },{ label:'Monthly time',value:quota('monthly_time_seconds','Usage-Time-Monthly') == null ? '—' : `${(quota('monthly_time_seconds','Usage-Time-Monthly')! / 3600).toFixed(2)} hours` }]} /></OperationalPanel>
+        </div>}
+        {tab === 'sessions' && <><p role="status" className="border-b border-border px-4 py-3 text-[11px] text-muted-foreground">{sessions.length} loaded open records · API limit 200 · session start is not last-seen time.</p><RegistryQueryStatus name="Open sessions" failed={sessionQuery.isError} available={!!sessionQuery.data} refreshing={sessionQuery.isFetching} onRetry={() => void sessionQuery.refetch()} />{table}</>}
+        {tab === 'devices' && <><RegistryQueryStatus name="Device history" failed={deviceQuery.isError} available={!!deviceQuery.data} refreshing={deviceQuery.isFetching} onRetry={() => void deviceQuery.refetch()} /><div className="mt-2 [&_table]:min-w-[960px]"><DataTable<DeviceRow> data={(deviceQuery.data ?? []).map((row,index) => ({...row,id:row.mac || String(index)}))} loading={deviceQuery.isLoading} columns={[{ header:'Device',id:'device',cell:row => <div className="min-w-0"><strong className="block truncate text-[12px]">{row.hostname || row.vendor || 'Not identified'}</strong><span className="text-[10px] text-muted-foreground">{row.device_type || 'Unknown type'} · {row.os?.family || 'OS not recorded'}</span></div> },{ header:'MAC address',accessorKey:'mac',size:180 },{ header:'Recorded sessions',accessorKey:'session_count',size:160 },{ header:'Latest observation',accessorKey:'last_seen',size:210,cell:row => <span className="text-[11px]">{date(row.last_seen)}</span> }]} minRows={6} pageSize={10} tableLayout="fixed" borderless rowClassName="h-[72px]" emptyTitle="No device records loaded" /></div></>}
+        {tab === 'domains' && <><div className="flex flex-wrap justify-between gap-3 border-b border-border px-4 py-3"><p className="text-[11px] text-muted-foreground">Backend-reported domain observations for this username.</p><select aria-label="Domain time window" value={domainWindow} onChange={event => setDomainWindow(event.target.value)} className="h-9 border border-border bg-surface-1 px-3 text-[11px]">{[['1h','Last hour'],['1d','Last 24 hours'],['1w','Last 7 days'],['1m','Last 30 days']].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></div><RegistryQueryStatus name="Domain telemetry" failed={domainQuery.isError} available={!!domainQuery.data} refreshing={domainQuery.isFetching} onRetry={() => void domainQuery.refetch()} />{domainQuery.isError && !domainQuery.data ? <OperationalEmpty title="Domain telemetry unavailable" detail="The current service did not return domain observations. This does not prove zero activity." /> : <DataTable<DomainRow> data={(domainQuery.data ?? []).map(row => ({...row,id:row.domain}))} loading={domainQuery.isLoading} columns={[{ header:'Domain',accessorKey:'domain',sortable:true },{ header:'Recorded hits',accessorKey:'hits',sortable:true,size:170,align:'right' }]} minRows={6} pageSize={10} borderless rowClassName="h-[72px]" />}</>}
+        {tab === 'accounting' && <><div className="flex flex-wrap justify-between gap-3 border-b border-border px-4 py-3"><p className="text-[11px] text-muted-foreground">Last 30 days · {accountingQuery.data?.items.length ?? 0} loaded / {accountingQuery.data?.total ?? '—'} reported records · API limit 200.</p><Button type="button" size="sm" variant="outline" disabled={!accountingQuery.data} onClick={() => csvDownload(['Session','NAS','Started','Stopped','Input bytes','Output bytes'],accountingQuery.data!.items.map(row => [row.acctsessionid,row.nasipaddress,row.acctstarttime,row.acctstoptime,row.acctinputoctets,row.acctoutputoctets]),`accounting-${username}.csv`)}>Export loaded records</Button></div><RegistryQueryStatus name="Accounting history" failed={accountingQuery.isError} available={!!accountingQuery.data} refreshing={accountingQuery.isFetching} onRetry={() => void accountingQuery.refetch()} /><div className="mt-2 [&_table]:min-w-[1000px]"><DataTable data={accountingQuery.data?.items ?? []} loading={accountingQuery.isLoading} columns={accountingColumns} minRows={6} pageSize={10} tableLayout="fixed" borderless rowClassName="h-[72px]" /></div></>}
+        {tab === 'audit' && hasPermission('audit:read') && <div className="p-4"><CoAAuditLog username={username} limit={20} /></div>}
+      </>}
+    </OperationalTabs>
+    {target && canWrite && <RegistryEditorDialog open title={target === 'all' ? 'Request account session disconnect' : 'Request session disconnect'} description="Send a disconnect request to the NAS; an accepted request is not proof of closed accounting." busy={busy} dirty={false} error={actionError} onClose={() => setTarget(null)} onSubmit={event => { event.preventDefault(); void disconnect(); }} submitLabel="Request disconnect"><OperationalFacts values={[{ label:'Account',value:username },{ label:'Target',value:target === 'all' ? 'Up to 20 open accounting sessions' : `${target.nas_ip_address} · ${target.acct_session_id}` }]} /></RegistryEditorDialog>}
+  </div>;
+}

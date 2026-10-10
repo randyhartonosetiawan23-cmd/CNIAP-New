@@ -1,326 +1,66 @@
-// ============================================================
-// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE      : Normalize profile actions to neutral enterprise controls.
-// REASON      : The policy action retained a route-local sky color and rounded override.
-// RISK        : Presentation-only change; no profile data or API behavior is modified.
-// MITIGATION  : Revert this class-only diff if visual regression is detected.
-// TESTING     : Primary action contract test; final frontend validation still required.
-// APPROVAL    : Pending reviewer approval before merge/deploy.
-// REF         : UI-ACTION-TOKEN-2026-09-17
-// ============================================================
+'use client';
 
-// [2026-05-18] engineer@sistem.id
-// CHANGE : Overhauled ProfileDetailPage to use Carbon icons, unified 4px (rounded) corners, high-density metric plates, and premium NOC color palettes.
-// REASON : Satisfy user directive to align detail views with latest NAS page telemetry plates and eliminate low-density legacy rounded-2xl styles.
-// IMPACT : RADIUS Profiles detail analytics page layout, icons, and visual density.
-// REF : none
-
-"use client";
-
-import React from "react";
-import { useParams, useRouter } from "@/lib/next-compat";
-import { PageContainer } from "@/components/ui/PageContainer";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { 
- Activity, 
- Workspace as LayoutGrid, 
- UserMultiple as Users, 
- Flash as Zap, 
- UserAccess as ShieldCheck, 
- ChartPie as PieChart, 
- Settings, 
- OverflowMenuVertical as MoreVertical, 
- Catalog as FileText, 
- ChartLine as TrendingUp, 
- ChevronLeft
-} from "@/lib/icons/carbon";
-import { motion } from "framer-motion";
-import { useProfileAnalytics } from "@/hooks/useRadiusData";
-import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { TieredBreadcrumbs } from "@/components/features/monitoring/TieredBreadcrumbs";
-import { ComparisonChart } from "@/components/widgets/analytics/ComparisonChart";
-import { TrafficTrendChart } from "@/components/widgets/analytics/TrafficTrendChart";
+import { useState } from 'react';
+import { useParams, useRouter } from '@/lib/next-compat';
+import { useAuth } from '@/context/AuthContext';
+import { useOperationalQuery } from '@/hooks/useOperationalQuery';
+import { radiusWorkspaceApi as api } from '@/services/radius-workspace-api';
+import { RegistryPageHeader } from '@/components/ui/RegistryPageHeader';
+import { RegistryQueryStatus } from '@/components/ui/RegistryQueryStatus';
+import { DataTable, type Column } from '@/components/ui/DataTable';
+import { Button } from '@/components/ui/Button';
+import { Layers, UserMultiple, ConnectionTwoWay, DataBase, Settings, ChevronLeft } from '@/lib/icons/carbon';
+import { OperationalKpis, OperationalPanel, OperationalEmpty, OperationalTabs, OperationalFacts } from '@/components/features/radius/operations/OperationalWorkspace';
+import { formatOperationalBytes as bytes, workspaceSync, csvDownload } from '@/components/features/radius/operations/radius-operations.utils';
+import { SessionStatusBadge } from '@/components/features/radius/sessions/SessionTableCells';
+import { sessionTableFooter } from '@/components/features/radius/sessions/SessionTableFooter';
+import type { RadiusUser } from '@/types';
 
 export default function ProfileDetailPage() {
- const params = useParams();
- const router = useRouter();
- const profileName = decodeURIComponent(params.name as string);
- const { data: profile, isLoading } = useProfileAnalytics(profileName);
+  const { name = '' } = useParams(); const { user, loading, hasPermission } = useAuth();
+  if (loading) return <p role="status" className="p-5 text-sm text-muted-foreground">Checking profile access…</p>;
+  if (!hasPermission('radius:read')) return <p role="alert" className="p-5 text-sm text-muted-foreground">RADIUS read permission is required to view profile analytics.</p>;
+  return <ProfileDetails key={`${user?.id}:${name}`} name={name} />;
+}
 
- if (isLoading && !profile) {
- return (
- <PageContainer>
- <div className="space-y-6 animate-pulse">
- <div className="h-16 bg-zinc-900/30 border border-zinc-800/40 rounded" />
- <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
- {[1, 2, 3].map(i => <div key={i} className="h-24 bg-zinc-900/30 border border-zinc-800/40 rounded" />)}
- </div>
- <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
- <div className="lg:col-span-8 h-[360px] bg-zinc-900/30 border border-zinc-800/40 rounded" />
- <div className="lg:col-span-4 h-[360px] bg-zinc-900/30 border border-zinc-800/40 rounded" />
- </div>
- </div>
- </PageContainer>
- );
- }
-
- if (!profile) return null;
-
- return (
- <PageContainer>
- <div className="space-y-6 pb-16">
- {/* Navigation and Breadcrumbs */}
- <div className="flex flex-col gap-2">
- <TieredBreadcrumbs 
- currentTier="group" 
- groupName={profileName} 
- />
- <PageHeader 
- title={`Group Policy: ${profileName}`}
- subtitle={`Membership flow and cumulative bandwidth metrics for profile ${profileName}.`}
- icon={LayoutGrid as never}
- breadcrumbs={[
- { label: "Network", href: "/radius" },
- { label: "Profiles", href: "/radius/profiles" },
- { label: profileName }
- ]}
- actions={
- <div className="flex items-center gap-2">
- <Button 
- variant="outline" 
-  className="border-zinc-800/80 bg-zinc-900/20 h-9 rounded-none font-bold tracking-widest text-[9px] hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
- onClick={() => router.push('/radius/profiles')}
- >
- <ChevronLeft size={14} className="mr-1.5 text-zinc-400" />
- Back to Profiles
- </Button>
- <Button 
- variant="outline" 
-  className="border-zinc-800/80 bg-zinc-900/20 h-9 rounded-none font-bold tracking-widest text-[9px] text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 transition-colors"
- >
-  <Settings size={14} className="mr-1.5 text-zinc-400" />
- Policy Config
- </Button>
- </div>
- }
- />
- </div>
-
- {/* NOC Compact Metrics Row */}
- <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
- <div className="bg-[#0b0b0d] border border-zinc-900 p-4 rounded flex items-center justify-between group hover:border-zinc-800/80 transition-colors">
- <div className="flex flex-col gap-1">
- <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Aggregated Users</span>
- <span className="text-2xl font-black font-mono text-zinc-100 tracking-tight">{profile.active_users}</span>
- <span className="text-[9px] font-medium text-zinc-500 tracking-wide">Current Policy Members</span>
- </div>
- <div className="w-10 h-10 bg-zinc-900/40 border border-zinc-800/60 rounded flex items-center justify-center text-zinc-400 group-hover:text-sky-400 transition-colors">
- <Users size={20} />
- </div>
- </div>
-
- <div className="bg-[#0b0b0d] border border-zinc-900 p-4 rounded flex items-center justify-between group hover:border-zinc-800/80 transition-colors">
- <div className="flex flex-col gap-1">
- <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Group Sessions</span>
- <span className="text-2xl font-black font-mono text-emerald-400 tracking-tight">{profile.total_sessions}</span>
- <span className="text-[9px] font-medium text-zinc-500 tracking-wide">Lifecycle Session Events</span>
- </div>
- <div className="w-10 h-10 bg-zinc-900/40 border border-zinc-800/60 rounded flex items-center justify-center text-zinc-400 group-hover:text-emerald-400 transition-colors">
- <Activity size={20} />
- </div>
- </div>
-
- <div className="bg-[#0b0b0d] border border-zinc-900 p-4 rounded flex items-center justify-between group hover:border-zinc-800/80 transition-colors">
- <div className="flex flex-col gap-1">
- <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Cumulative Data</span>
- <span className="text-2xl font-black font-mono text-amber-500 tracking-tight">
- {profile.total_bytes > 0 ? (profile.total_bytes / (1024 * 1024)).toFixed(2) : "0"}{" "}
- <span className="text-xs text-zinc-400 font-bold tracking-wider">MiB</span>
- </span>
- <span className="text-[9px] font-medium text-zinc-500 tracking-wide">Network Transmission Volume</span>
- </div>
- <div className="w-10 h-10 bg-zinc-900/40 border border-zinc-800/60 rounded flex items-center justify-center text-zinc-400 group-hover:text-amber-400 transition-colors">
- <Zap size={20} />
- </div>
- </div>
- </div>
-
- {/* Primary Chart and Analytics Grids */}
- <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
- {/* Left Column: Charts and Quotas */}
- <div className="lg:col-span-8 space-y-6">
- {/* Core Trend Chart */}
- <div className="bg-[#0b0b0d] border border-zinc-900 p-5 rounded">
- <TrafficTrendChart 
- title="Group Traffic Consumption"
- groupName={profileName}
- height={320}
- />
- </div>
-
- {/* Quota Enforcement Status */}
- <Card className="p-6 bg-zinc-950/20 border-zinc-900 relative overflow-hidden group rounded">
- <div className="absolute top-0 right-0 w-64 h-64 bg-sky-500/5 blur-[100px] rounded-full pointer-events-none group-hover:bg-sky-500/10 transition-colors duration-700" />
- 
- <div className="flex items-center gap-3.5 mb-6">
- <div className="p-2.5 bg-zinc-900 border border-zinc-800/80 text-sky-400 rounded">
- <ShieldCheck size={20} />
- </div>
- <div className="flex flex-col">
- <h3 className="text-xs font-bold tracking-widest text-zinc-200">Quota status</h3>
- <p className="text-[9px] font-medium tracking-wider text-zinc-500">Group Policy Threshold Limits</p>
- </div>
- </div>
-
- <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
- {/* Daily time quota progress */}
- <div className="p-4 rounded bg-zinc-900/10 border border-zinc-900/80 relative overflow-hidden">
- <div className="flex items-center justify-between mb-3">
- <span className="text-[9px] font-bold tracking-wider text-zinc-400">Daily Time Quota</span>
- <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] font-bold tracking-widest rounded-[2px] px-2 py-0.5">Active</Badge>
- </div>
- <div className="flex items-baseline gap-1.5 mb-3">
- <p className="text-3xl font-black font-mono tracking-tight text-zinc-100">18</p>
- <span className="text-[10px] font-bold text-zinc-400 tracking-widest">Hours Used</span>
- </div>
- <div className="w-full h-1.5 bg-zinc-900 rounded overflow-hidden">
- <motion.div 
- initial={{ width: 0 }}
- animate={{ width: "65%" }}
- className="h-full bg-sky-400"
- transition={{ duration: 1, ease: "easeOut" }}
- />
- </div>
- <div className="flex justify-between mt-2">
- <span className="text-[9px] font-bold text-zinc-500 tracking-wide">65% Avg Consumption</span>
- <span className="text-[9px] font-bold text-sky-400 tracking-wide">Limit: 24h</span>
- </div>
- </div>
-
- {/* Monthly Data Quota progress */}
- <div className="p-4 rounded bg-zinc-900/10 border border-zinc-900/80 relative overflow-hidden">
- <div className="flex items-center justify-between mb-3">
- <span className="text-[9px] font-bold tracking-wider text-zinc-400">Monthly Data Quota</span>
- <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] font-bold tracking-widest rounded-[2px] px-2 py-0.5">Active</Badge>
- </div>
- <div className="flex items-baseline gap-1.5 mb-3">
- <p className="text-3xl font-black font-mono tracking-tight text-zinc-100">50</p>
- <span className="text-[10px] font-bold text-zinc-400 tracking-widest">GiB Transmitted</span>
- </div>
- <div className="w-full h-1.5 bg-zinc-900 rounded overflow-hidden">
- <motion.div 
- initial={{ width: 0 }}
- animate={{ width: "42%" }}
- className="h-full bg-amber-500"
- transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
- />
- </div>
- <div className="flex justify-between mt-2">
- <span className="text-[9px] font-bold text-zinc-500 tracking-wide">42% Avg Consumption</span>
- <span className="text-[9px] font-bold text-amber-500 tracking-wide">Limit: 100GiB</span>
- </div>
- </div>
- </div>
- </Card>
- </div>
-
- {/* Right Column: Member performance & distributions */}
- <div className="lg:col-span-4 space-y-6 flex flex-col">
- {/* Member Performance Widget */}
- <div className="bg-[#0b0b0d] border border-zinc-900 p-5 rounded">
- <ComparisonChart 
- title="Member Performance" 
- subtitle="Top consumers within this group"
- />
- </div>
-
- {/* Group distribution/details card */}
- <Card className="p-5 bg-zinc-950/20 border-zinc-900 flex-1 flex flex-col relative group overflow-hidden rounded">
- <div className="absolute -left-10 -top-10 w-40 h-40 bg-zinc-800/10 blur-[50px] rounded-full pointer-events-none group-hover:bg-zinc-800/20 transition-colors" />
- 
- <div className="flex items-center justify-between mb-6 relative z-10">
- <div className="flex items-center gap-2.5">
- <div className="p-2 bg-zinc-900 border border-zinc-800/80 rounded text-sky-400">
- <PieChart size={16} />
- </div>
- <h3 className="font-bold tracking-widest text-[10px] text-zinc-300">Membership Analytics</h3>
- </div>
- <MoreVertical size={14} className="text-zinc-600 hover:text-zinc-400 cursor-pointer" />
- </div>
-
- <div className="space-y-6 relative z-10 flex-1 flex flex-col justify-between">
- <div className="flex flex-col items-center justify-center py-6">
- <div className="relative w-36 h-36 flex items-center justify-center">
- {/* Pure SVG Minimalist NOC Donut Chart */}
- <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
- <circle cx="50" cy="50" r="40" fill="transparent" stroke="#18181b" strokeWidth="8" />
- <circle cx="50" cy="50" r="40" fill="transparent" stroke="#0ea5e9" strokeWidth="8" strokeDasharray="251.2" strokeDashoffset={251.2 * 0.45} />
- </svg>
- <div className="absolute text-center flex flex-col">
- <span className="text-2xl font-black font-mono text-zinc-100 tracking-tight">{profile.active_users}</span>
- <span className="text-[8px] font-bold text-zinc-500 tracking-widest">Accounts</span>
- </div>
- </div>
- </div>
-
- <div className="space-y-3">
- <div className="p-3 rounded bg-zinc-900/20 border border-zinc-900 flex items-center justify-between hover:bg-zinc-900/40 transition-colors">
- <div className="flex items-center gap-2.5">
- <div className="w-6.5 h-6.5 rounded-[2px] bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
- <Users size={12} />
- </div>
- <div className="flex flex-col">
- <span className="text-[10px] font-bold tracking-wider text-zinc-300">Active Now</span>
- <span className="text-[8px] font-medium text-zinc-500 tracking-wider">Connected Session State</span>
- </div>
- </div>
- <span className="text-sm font-black font-mono text-emerald-400">
- {Math.floor(profile.active_users * 0.2)}
- </span>
- </div>
-
- <div className="p-3 rounded bg-zinc-900/20 border border-zinc-900 flex items-center justify-between hover:bg-zinc-900/40 transition-colors">
- <div className="flex items-center gap-2.5">
- <div className="w-6.5 h-6.5 rounded-[2px] bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
- <TrendingUp size={12} />
- </div>
- <div className="flex flex-col">
- <span className="text-[10px] font-bold tracking-wider text-zinc-300">Growth Rate</span>
- <span className="text-[8px] font-medium text-zinc-500 tracking-wider">Membership Velocity</span>
- </div>
- </div>
- <span className="text-sm font-black font-mono text-amber-500">
- +4.2%
- </span>
- </div>
- </div>
- </div>
- 
-  <Button className="mt-6 w-full h-10 rounded-none bg-zinc-900 border border-zinc-800 text-[9px] font-bold tracking-widest text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors select-none">
- Download Profile Audit
- </Button>
- </Card>
-
- {/* NOC Policy summary text */}
- <Card className="p-4 bg-zinc-950/20 border-zinc-900 relative overflow-hidden group rounded">
- <div className="absolute -right-10 -bottom-10 w-32 h-32 bg-sky-500/5 blur-[40px] rounded-full pointer-events-none" />
- 
- <div className="flex items-center gap-2 mb-3 relative z-10">
- <FileText size={16} className="text-sky-400" />
- <h3 className="font-bold tracking-widest text-[9px] text-zinc-300">Policy Summary</h3>
- </div>
- 
- <div className="relative z-10">
- <p className="text-[10px] font-medium text-zinc-400 leading-relaxed tracking-wider">
- Users in this group are subject to the <span className="text-zinc-200 font-bold">Standard Campus Access</span> policy. Simultaneous sessions are limited to <span className="text-sky-400 font-bold">2</span> devices per identity.
- </p>
- </div>
- </Card>
- </div>
- </div>
- </div>
- </PageContainer>
- );
+function ProfileDetails({ name }: { name: string }) {
+  const router = useRouter(); const [tab, setTab] = useState('overview');
+  const analytics = useOperationalQuery(['profile-details', name, 'analytics'], 'radius:read', signal => api.profileAnalytics(name, signal));
+  const inventory = useOperationalQuery(['radius-profiles'], 'radius:read', api.profiles);
+  const members = useOperationalQuery(['profile-details', name, 'members'], 'radius:read', api.users, { enabled: tab === 'members' });
+  const record = inventory.data?.find(profile => profile.name === name), totals = analytics.data;
+  const rows = (members.data ?? []).filter(user => user.groups.includes(name));
+  const sync = workspaceSync([analytics, inventory]);
+  const refresh = () => { void analytics.refetch(); void inventory.refetch(); if (tab === 'members') void members.refetch(); };
+  const columns: Column<RadiusUser>[] = [
+    { header:'Account',accessorKey:'username',sortable:true,cell:user => <div className="min-w-0"><Button type="button" size="sm" variant="ghost" onClick={() => router.push(`/radius/users/${encodeURIComponent(user.username)}`)} className="h-auto max-w-full truncate px-0 py-1 text-left font-mono text-[12px]">{user.username}</Button><p className="truncate text-[10px] text-muted-foreground">{user.full_name || 'Name not recorded'}</p></div> },
+    { header:'Department',accessorKey:'department',size:230,cell:user => <span className="block truncate text-[11px]" title={user.department ?? undefined}>{user.department || 'Not recorded'}</span> },
+    { header:'Open sessions',accessorKey:'active_sessions',align:'center',size:150,cell:user => <span className="font-mono text-[11px]">{user.active_sessions.toLocaleString()}</span> },
+    { header:'Monthly usage',accessorKey:'total_usage_30d',size:180,cell:user => <span className="font-mono text-[11px]">{bytes(user.total_usage_30d)}</span> },
+    { header:'Authorization',accessorKey:'is_active',size:140,cell:user => <SessionStatusBadge label={user.is_active ? 'Enabled' : 'Disabled'} tone={user.is_active ? 'success' : 'warning'} /> },
+  ];
+  return <div className="session-workspace min-h-screen min-w-0 overflow-hidden bg-surface-0 text-foreground">
+    <RegistryPageHeader title={`Profile: ${name}`} description="Configured access policy and recorded membership activity" icon={<Layers size={16} />} {...sync} onRefresh={refresh}>
+      <Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/profiles')} className="h-9 gap-2 text-[11px]"><ChevronLeft size={14} />Profiles</Button>
+      <Button type="button" size="sm" variant="outline" onClick={() => router.push(`/radius/profiles?search=${encodeURIComponent(name)}`)} className="h-9 gap-2 text-[11px]"><Settings size={14} />View configuration</Button>
+    </RegistryPageHeader>
+    <OperationalKpis items={[
+      { title:'Accounted members',value:totals?.active_users ?? '—',icon:<UserMultiple size={16} />,loading:analytics.isLoading,description:'Distinct members in accounting' },
+      { title:'Recorded sessions',value:totals?.total_sessions ?? '—',icon:<ConnectionTwoWay size={16} />,loading:analytics.isLoading,description:'Cumulative accounting records',color:'info' },
+      { title:'Recorded volume',value:bytes(totals?.total_bytes),icon:<DataBase size={16} />,loading:analytics.isLoading,description:'Cumulative group accounting',valueClassName:'text-[18px]' },
+      { title:'Configuration',value:record ? record.is_active ? 'Enabled' : 'Disabled' : '—',icon:<Settings size={16} />,loading:inventory.isLoading,description:'Loaded profile definition',color:record?.is_active ? 'success' : 'neutral' },
+      { title:'QoS assignment',value:record ? record.bandwidth_profile_id == null ? 'Unassigned' : `#${record.bandwidth_profile_id}` : '—',icon:<Layers size={16} />,loading:inventory.isLoading,description:'Configured template link',valueClassName:'text-[18px]' },
+    ]} />
+    <RegistryQueryStatus name="Profile analytics" failed={analytics.isError} available={!!totals} refreshing={analytics.isFetching} onRetry={() => void analytics.refetch()} />
+    <RegistryQueryStatus name="Profile configuration" failed={inventory.isError} available={!!inventory.data} refreshing={inventory.isFetching} onRetry={() => void inventory.refetch()} />
+    <OperationalTabs active={tab} onChange={setTab} tabs={[{ key:'overview',label:'Overview' },{ key:'members',label:'Members' }]}>
+      {tab === 'overview' && <div className="grid min-w-0 gap-3 p-4 lg:grid-cols-2">
+        <OperationalPanel title="Service policy" description="Values from the loaded profile definition.">{record ? <OperationalFacts values={[{ label:'Profile name',value:record.name },{ label:'Description',value:record.description || 'Not recorded' },{ label:'Device limit per user',value:record.simultaneous_use ?? 'No explicit profile limit' },{ label:'Session timeout',value:record.session_timeout == null ? 'Not configured' : `${record.session_timeout} seconds` },{ label:'Tracking mode',value:record.tracking_mode },{ label:'Configuration version',value:record.version }]} /> : <OperationalEmpty title={inventory.isLoading ? 'Loading profile configuration…' : 'No definition in the loaded registry'} detail="Historical accounting can remain available even when a profile definition is absent." />}</OperationalPanel>
+        <OperationalPanel title="Schedule and vendor settings" description="Configuration is distinct from live session or device enforcement.">{record ? <OperationalFacts values={[{ label:'Access days',value:record.schedule_days == null ? 'Not configured' : record.schedule_days.length ? record.schedule_days.join(', ') : 'No days selected' },{ label:'Access window',value:`${record.schedule_start_time || 'Not configured'} – ${record.schedule_end_time || 'Not configured'}` },{ label:'MikroTik group',value:record.mikrotik_group || 'Not configured' },{ label:'MikroTik address list',value:record.mikrotik_address_list || 'Not configured' },{ label:'Disconnect oldest',value:record.auto_disconnect_oldest ? 'Configured' : 'Not configured' },{ label:'Bandwidth splitting',value:record.dynamic_bandwidth_split ? 'Configured' : 'Not configured' }]} /> : <OperationalEmpty title="Configuration snapshot unavailable" />}</OperationalPanel>
+        <OperationalPanel title="Accounting scope" description="The profile endpoint reports cumulative counts, not real-time member connectivity."><div className="space-y-3 p-4 text-[11px] leading-relaxed text-muted-foreground"><p>Accounted members count distinct configured group members with accounting records. Recorded sessions and volume are cumulative and do not carry a time window.</p><p>Open-session counts and current calendar-month usage are available in the Members view for loaded accounts. No growth percentage, quota-consumption ratio, or active-member estimate is inferred.</p><Button type="button" size="sm" variant="outline" onClick={() => setTab('members')}>Review members</Button></div></OperationalPanel>
+        <OperationalPanel title="Related workspaces" description="Continue the operator workflow without losing profile context."><div className="flex flex-wrap gap-2 p-4"><Button type="button" size="sm" variant="outline" onClick={() => router.push(`/radius/users?search=${encodeURIComponent(name)}`)}>Find member accounts</Button><Button type="button" size="sm" variant="outline" onClick={() => router.push('/radius/profiles?view=qos')}>View QoS templates</Button><Button type="button" size="sm" variant="outline" onClick={() => router.push('/policy')}>Policy engine</Button></div></OperationalPanel>
+      </div>}
+      {tab === 'members' && <><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3"><p role="status" className="text-[11px] text-muted-foreground">{rows.length} matching accounts · source limit 10,000 · monthly usage is current calendar month UTC.</p><Button type="button" size="sm" variant="outline" disabled={!members.data || members.isError} onClick={() => csvDownload(['Username','Name','Department','Open accounting sessions','Current month bytes'],rows.map(user => [user.username,user.full_name,user.department,user.active_sessions,user.total_usage_30d]),`profile-${name}-members.csv`)}>Export loaded members</Button></div><RegistryQueryStatus name="Profile members" failed={members.isError} available={!!members.data} refreshing={members.isFetching} onRetry={() => void members.refetch()} /><div className="mt-2 [&_table]:min-w-[1040px]"><DataTable data={rows} columns={columns} loading={members.isLoading} pageSize={10} minRows={6} borderless footerOutside tableLayout="fixed" preservePageOnRefresh rowClassName="h-[72px]" emptyTitle="No matching member accounts loaded" emptyDescription="Only the loaded account snapshot is searched for this exact group membership." footer={value => sessionTableFooter(value,{ loaded:rows.length,scope:'matching loaded members',busy:members.isFetching,allowPageJump:true })} /></div></>}
+    </OperationalTabs>
+  </div>;
 }

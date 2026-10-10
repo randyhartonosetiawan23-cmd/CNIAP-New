@@ -1,85 +1,40 @@
-// [DATE: 2026-09-21] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Add focused loading and retry coverage for the dashboard NAS SLA summary.
-// REASON  : The summary section disappeared silently while its query was pending or failed.
-// IMPACT  : RADIUS dashboard SLA recovery-state regression coverage only.
-// REF     : NAS-SLA-DASHBOARD-RECOVERY-2026-09-21
-
-import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const fixture = vi.hoisted(() => ({ permissions:['radius:read','radius:write'], api:{stats:vi.fn(),nasHealth:vi.fn(),sla:vi.fn(),failedLogins:vi.fn(),coa:vi.fn(),distribution:vi.fn(),trends:vi.fn()} }));
+vi.mock('@/services/radius-workspace-api',()=>({radiusWorkspaceApi:fixture.api}));
+vi.mock('@/context/AuthContext',()=>({useAuth:()=>({user:{id:1,permissions:fixture.permissions},loading:false,hasPermission:(value:string)=>fixture.permissions.includes(value)})}));
+vi.mock('@/context/ToastContext',()=>({useToast:()=>({showSuccess:vi.fn(),showError:vi.fn()})}));
+vi.mock('@/components/features/radius/operations/OperationalUsageChart',()=>({OperationalUsageChart:()=>null}));
+vi.mock('@/lib/next-compat',()=>({useRouter:()=>({push:vi.fn()}),useSearchParams:()=>new URLSearchParams()}));
 import RadiusDashboardPage from './page';
-
-const slaSummaryState = vi.hoisted(() => ({
-  data: null,
-  isLoading: false,
-  error: null as Error | null,
-  refetch: vi.fn(),
-}));
-
-vi.mock('@/lib/next-compat', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => ({ get: () => null }),
-}));
-vi.mock('@/lib/icons', () => ({
-  Globe: () => null,
-  Users: () => null,
-  Wifi: () => null,
-  Zap: () => null,
-  Shield: () => null,
-  Activity: () => null,
-  Clock: () => null,
-}));
-vi.mock('echarts-for-react', () => ({ default: () => null }));
-vi.mock('@/components/layout/PageHeader', () => ({ PageHeader: () => null }));
-vi.mock('@/components/features/monitoring/TieredBreadcrumbs', () => ({ TieredBreadcrumbs: () => null }));
-vi.mock('@/components/features/monitoring/MonitoringFilter', () => ({ MonitoringFilter: () => null }));
-vi.mock('@/components/features/radius/RadiusSystemHero', () => ({ RadiusSystemHero: () => null }));
-vi.mock('@/components/widgets/analytics/TrafficTrendChart', () => ({ TrafficTrendChart: () => null }));
-vi.mock('@/components/widgets/analytics/UsageHeatmap', () => ({ UsageHeatmap: () => null }));
-vi.mock('@/components/features/monitoring/TopConsumersWidget', () => ({ TopConsumersWidget: () => null }));
-vi.mock('@/components/features/radius/NasHealthWidget', () => ({ NasHealthWidget: () => null }));
-vi.mock('@/components/features/radius/CoAMetricsWidget', () => ({ CoAMetricsWidget: () => null }));
-vi.mock('@/components/features/radius/RadiusQuickActions', () => ({ RadiusQuickActions: () => null }));
-vi.mock('@/hooks/useRadiusData', () => ({
-  useRadiusStats: () => ({ data: null, isLoading: false, refetch: vi.fn() }),
-  useFailedLogins: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
-  useUserDistribution: () => ({ data: [] }),
-  useActiveSessions: () => ({ data: [], isLoading: false }),
-  useNasHealth: () => ({ data: { results: [] } }),
-}));
-vi.mock('@/hooks/useNasOutageData', () => ({
-  useNasSlaSummary: () => slaSummaryState,
-}));
-vi.mock('@/context/RealtimeContext', () => ({
-  useRealtime: () => ({
-    pulse: { radius: false, flow: false, alerts: false },
-    clearPulse: vi.fn(),
-  }),
-}));
-
-describe('Radius dashboard SLA summary recovery', () => {
-  beforeEach(() => {
-    slaSummaryState.data = null;
-    slaSummaryState.isLoading = false;
-    slaSummaryState.error = null;
-    vi.clearAllMocks();
+const mount=()=>render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><RadiusDashboardPage /></QueryClientProvider>);
+beforeEach(()=>{
+  vi.clearAllMocks(); fixture.permissions=['radius:read','radius:write'];
+  fixture.api.stats.mockResolvedValue({total_users:12,active_sessions:2,today_bandwidth_bytes:1048576,today_bandwidth_mib:1});
+  fixture.api.nasHealth.mockResolvedValue({total:0,results:[]}); fixture.api.sla.mockResolvedValue({monitored_nas:0,sla_target_pct:99.9,overall_uptime_24h:100,overall_uptime_7d:100,overall_uptime_30d:100,within_sla_24h:0,within_sla_7d:0,within_sla_30d:0});
+  fixture.api.failedLogins.mockResolvedValue([]);fixture.api.coa.mockResolvedValue({total:0,success_rate:100,avg_latency_ms:null,failure_count:0});fixture.api.distribution.mockResolvedValue([]);fixture.api.trends.mockResolvedValue([]);
+});
+describe('RADIUS overview recovery and truthful metrics',()=>{
+  it('preserves successful statistics during SLA failure and allows explicit retry',async()=>{
+    fixture.api.sla.mockRejectedValueOnce(new Error('SLA unavailable'));mount();
+    expect(await screen.findByRole('alert')).toHaveTextContent('NAS SLA summary could not be synchronized');
+    expect(await screen.findByText('12',{exact:true})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Retry nas sla summary'}));
+    await waitFor(()=>expect(fixture.api.sla).toHaveBeenCalledTimes(2));
   });
-
-  it('announces when the SLA summary is loading', () => {
-    slaSummaryState.isLoading = true;
-
-    render(<RadiusDashboardPage />);
-
-    expect(screen.getByRole('status')).toHaveTextContent(/loading nas sla summary/i);
+  it('does not invent authentication success, latency, or compliance from zero samples',async()=>{
+    mount();expect(await screen.findByText('No request samples')).toBeInTheDocument();
+    expect(screen.queryByText('99.8%')).not.toBeInTheDocument();expect(screen.queryByText('12 ms')).not.toBeInTheDocument();expect(screen.queryByText('100.000%')).not.toBeInTheDocument();
   });
-
-  it('announces SLA summary failures and retries the query', () => {
-    slaSummaryState.error = new Error('summary unavailable');
-
-    render(<RadiusDashboardPage />);
-
-    expect(screen.getByRole('alert')).toHaveTextContent(/unable to load nas sla summary/i);
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(slaSummaryState.refetch).toHaveBeenCalledOnce();
+  it('refreshes every independent data panel rather than only the first statistics queries',async()=>{
+    mount();await screen.findByText('No request samples');
+    await waitFor(()=>expect(screen.getByRole('button',{name:'Refresh radius dashboard'})).toBeEnabled());
+    fireEvent.click(screen.getByRole('button',{name:'Refresh radius dashboard'}));
+    await waitFor(()=>{for(const fn of Object.values(fixture.api))expect(fn).toHaveBeenCalledTimes(2);});
+  });
+  it('does not issue protected requests when access is denied',()=>{
+    fixture.permissions=[];mount();expect(screen.getByRole('alert')).toHaveTextContent('RADIUS read permission');for(const fn of Object.values(fixture.api))expect(fn).not.toHaveBeenCalled();
   });
 });

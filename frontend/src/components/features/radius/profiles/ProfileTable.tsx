@@ -6,12 +6,12 @@ import { formatProfileRate } from './profile-workspace.utils';
 import type { RadiusProfileRow } from './profile-management.types';
 import type { BandwidthProfile } from '@/types';
 
-export function ProfileTable({ data, bwProfiles, loading, onEdit, onDelete, onInspect, canWrite, busy, bandwidthAvailable }: {
+export function ProfileTable({ data, bwProfiles, loading, onEdit, onDelete, onInspect, onOpenDetails, canWrite, busy, bandwidthAvailable }: {
   data: RadiusProfileRow[]; bwProfiles: BandwidthProfile[]; loading: boolean; onEdit: (record: RadiusProfileRow) => void;
-  onDelete: (record: RadiusProfileRow) => void; onInspect: (record: RadiusProfileRow) => void; canWrite: boolean; busy: boolean; bandwidthAvailable: boolean;
+  onDelete: (record: RadiusProfileRow) => void; onInspect: (record: RadiusProfileRow) => void; onOpenDetails?: (record: RadiusProfileRow) => void; canWrite: boolean; busy: boolean; bandwidthAvailable: boolean;
 }) {
   const columns: Column<RadiusProfileRow>[] = [
-    { header: 'Profile', id: 'name', accessorKey: 'name', sortable: true, cell: record => <div className="min-w-0 space-y-0.5"><button type="button" onClick={() => onInspect(record)} className="block max-w-full truncate text-left text-[13px] font-bold text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring" title={record.name}>{record.name}</button><p className="truncate text-[10px] text-muted-foreground" title={record.description ?? undefined}>{record.description || 'Description not recorded'}</p></div> },
+    { header: 'Profile', id: 'name', accessorKey: 'name', sortable: true, cell: record => <div className="min-w-0 space-y-0.5"><button type="button" onClick={() => (onOpenDetails ?? onInspect)(record)} className="block max-w-full truncate text-left text-[13px] font-bold text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring" title={record.name}>{record.name}</button><p className="truncate text-[10px] text-muted-foreground" title={record.description ?? undefined}>{record.description || 'Description not recorded'}</p></div> },
     { header: 'QoS template', id: 'bandwidth_profile_id', accessorKey: 'bandwidth_profile_id', sortable: true, size: 220, cell: record => {
       const template = bwProfiles.find(value => value.id === record.bandwidth_profile_id);
       return record.bandwidth_profile_id == null ? <span className="text-[11px] text-muted-foreground">No template assigned</span> : template ? <div className="min-w-0 space-y-0.5"><span className="block truncate text-[12px] font-semibold text-foreground-secondary" title={template.name}>{template.name}</span><p className="font-mono text-[10px] text-muted-foreground">↓ {formatProfileRate(template.download_limit)} · ↑ {formatProfileRate(template.upload_limit)}</p></div> : <span className="text-[11px] text-muted-foreground">Template #{record.bandwidth_profile_id}{bandwidthAvailable ? ' not in loaded inventory' : ' · inventory unavailable'}</span>;

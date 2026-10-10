@@ -1,125 +1,28 @@
-// [DATE: 2026-09-17] [randyhartonosetiawan23@mhs.politala.ac.id]
-// CHANGE  : Add a visual contract for the RADIUS user forensic route.
-// REASON  : The route retained bespoke zinc surfaces, elevated panels, and an inconsistent page shell.
-// IMPACT  : Frontend route visual-contract coverage only; data and action behavior are unchanged.
-// REF     : UI-CONSISTENCY-AUDIT-2026-09-17
-
-import type { ReactNode } from "react";
-import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/next-compat", () => ({
- useParams: () => ({ username: "alice" }),
- useRouter: () => ({ back: vi.fn() }),
-}));
-
-vi.mock("@/hooks/useRadiusData", () => ({
- useRadiusUser: () => ({
-  data: {
-   groups: ["operations"],
-   data_quota_mb: 100,
-   time_quota_hours: 10,
-   bandwidth_limit_kbps: 10240,
-   upload_limit_kbps: 5120,
-  },
-  isLoading: false,
- }),
- useActiveSessions: () => ({
-  data: [{
-   acct_start_time: "2026-09-17T09:00:00Z",
-   framed_ip_address: "192.0.2.10",
-   nas_ip_address: "192.0.2.1",
-   hostname: "alice-laptop",
-   vendor: "Example Networks",
-   os: "Linux",
-   mac_address: "00:11:22:33:44:55",
-   acct_session_id: "session-1234",
-  }],
-  isLoading: false,
- }),
- useUserUsage: () => ({
-  data: { total_bytes_in: 1024, total_bytes_out: 2048 },
-  isLoading: false,
- }),
- useUserDevices: () => ({
-  data: [{
-   device_type: "laptop",
-   os: { family: "Linux" },
-   hostname: "alice-laptop",
-   vendor: "Example Networks",
-   mac: "00:11:22:33:44:55",
-   session_count: 1,
-  }],
-  isLoading: false,
- }),
- useUserDomains: () => ({
-  data: [{ domain: "example.net", hits: 3 }],
-  isLoading: false,
- }),
- useUserQuotaUsage: () => ({
-  data: {
-   daily_time_seconds: 60,
-   daily_data_bytes: 1024,
-   monthly_time_seconds: 3600,
-   monthly_data_bytes: 1024 * 1024,
-  },
-  isLoading: false,
- }),
-}));
-
-vi.mock("@/services/radius-api", () => ({
- disconnectSession: vi.fn(),
- disconnectUserSessions: vi.fn(),
-}));
-
-vi.mock("@/context/ToastContext", () => ({
- useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
-}));
-
-vi.mock("@/hooks/useConfirmAction", () => ({
- useConfirmAction: () => ({ confirmAction: vi.fn() }),
-}));
-
-vi.mock("@/components/widgets/analytics/TrafficTrendChart", () => ({
- TrafficTrendChart: () => <div data-testid="traffic-trend" />,
-}));
-
-vi.mock("@/components/features/radius/CoAAuditLog", () => ({
- CoAAuditLog: () => <div data-testid="coa-audit-log" />,
-}));
-
-vi.mock("@/components/ui/ScrollArea", () => ({
- ScrollArea: ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={className}>{children}</div>
- ),
-}));
-
-import UserForensicPage from "./page";
-
-describe("RADIUS user forensic visual contract", () => {
- it("uses semantic shell and flat enterprise panels", () => {
-  const { container } = render(
-   <MemoryRouter>
-    <UserForensicPage />
-   </MemoryRouter>,
-  );
-
-  const shell = container.querySelector('[data-testid="user-forensic-page"]');
-  expect(shell).not.toBeNull();
-  expect(shell).toHaveClass("min-h-screen", "bg-background", "text-foreground");
-
-  const header = container.querySelector('[data-ui-contract="page-header"]');
-  expect(header).not.toBeNull();
-  expect(header).toHaveClass("border-border", "bg-surface-1", "rounded-none");
-
-  const panels = container.querySelectorAll('[data-ui-contract="forensic-panel"]');
-  expect(panels).toHaveLength(7);
- panels.forEach((panel) => {
-  expect(panel).toHaveClass("border-border", "bg-surface-1", "rounded-none");
-  expect(panel).not.toHaveClass("shadow-md", "transition-all");
- });
-
- expect(container.querySelector('[class*="bg-[#"]')).toBeNull();
- });
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const fixture=vi.hoisted(()=>({permissions:['radius:read'],api:{user:vi.fn(),sessions:vi.fn(),usage:vi.fn(),quotas:vi.fn(),devices:vi.fn(),domains:vi.fn(),accounting:vi.fn()}}));
+vi.mock('@/services/radius-workspace-api',()=>({radiusWorkspaceApi:fixture.api}));
+vi.mock('@/context/AuthContext',()=>({useAuth:()=>({user:{id:1,permissions:fixture.permissions},loading:false,hasPermission:(value:string)=>fixture.permissions.includes(value)})}));
+vi.mock('@/context/ToastContext',()=>({useToast:()=>({showSuccess:vi.fn()})}));
+vi.mock('@/lib/next-compat',()=>({useParams:()=>({username:'alice'}),useRouter:()=>({push:vi.fn()})}));
+vi.mock('@/components/features/radius/CoAAuditLog',()=>({CoAAuditLog:()=>null}));
+import UserForensicPage from './page';
+const mount=()=>render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><UserForensicPage /></QueryClientProvider>);
+beforeEach(()=>{vi.clearAllMocks();fixture.permissions=['radius:read'];fixture.api.user.mockResolvedValue({username:'alice',is_active:true,active_sessions:0,groups:['Staff'],bandwidth_limit_kbps:10000,upload_limit_kbps:3500,full_name:null,department:null,comment:null});fixture.api.sessions.mockResolvedValue([]);fixture.api.usage.mockResolvedValue({total_bytes_in:0,total_bytes_out:0,total_sessions:0,total_duration_seconds:0});fixture.api.quotas.mockResolvedValue({});fixture.api.devices.mockResolvedValue([]);fixture.api.domains.mockResolvedValue([]);fixture.api.accounting.mockResolvedValue({items:[],total:0});});
+describe('User detail lifecycle and permission regressions',()=>{
+  it('has a proper identity heading, decimal rate units, and read-only controls',async()=>{
+    mount();expect(await screen.findByRole('heading',{name:'User: alice'})).toBeInTheDocument();
+    expect(await screen.findByText('10 Mbps')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Disconnect all'})).not.toBeInTheDocument();expect(screen.queryByText('Unlimited')).not.toBeInTheDocument();
+  });
+  it('renders retryable account failure rather than an endless skeleton',async()=>{
+    fixture.api.user.mockRejectedValue(new Error('Account unavailable'));mount();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Account could not be synchronized');
+    expect(screen.getByRole('button',{name:'Retry account'})).toBeInTheDocument();expect(screen.getByText('Account unavailable')).toBeInTheDocument();
+  });
+  it('loads domain and accounting data only when the operator opens their view',async()=>{
+    mount();await screen.findByText('10 Mbps');expect(fixture.api.domains).not.toHaveBeenCalled();expect(fixture.api.accounting).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('tab',{name:'Accounting history'}));await waitFor(()=>expect(fixture.api.accounting).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole('tab',{name:'Domain activity'}));await waitFor(()=>expect(fixture.api.domains).toHaveBeenCalledOnce());
+  });
 });

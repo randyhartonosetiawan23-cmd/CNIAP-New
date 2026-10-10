@@ -1,80 +1,15 @@
-"use client";
+'use client';
 
-import { useMemo } from "react";
-import { formatBytes } from "@/utils/format";
-import { Charts } from "@/components/charts/EnhancedCharts";
+import { OperationalLineChart } from '@/components/features/radius/operations/OperationalLineChart';
+import { OperationalEmpty } from '@/components/features/radius/operations/OperationalWorkspace';
+import { alignedBandwidth, sourceRate } from '@/components/features/radius/operations/bandwidth-series.utils';
+import type { AdvancedBandwidthSeries } from '@/services/zabbix-api';
 
-interface BandwidthSeries {
- name: string;
- in: { timestamp: number; value: number }[];
- out: { timestamp: number; value: number }[];
-}
-
-export function AdvancedBandwidthChart({ series }: { series: BandwidthSeries }) {
-
- // Merge IN and OUT into a single array aligned by timestamp
- const chartData = useMemo(() => {
- const merged: Record<number, { time: number; in: number; out: number }> = {};
-
- series.in.forEach(pt => {
- merged[pt.timestamp] = { time: pt.timestamp, in: pt.value, out: 0 };
- });
-
- series.out.forEach(pt => {
- if (merged[pt.timestamp]) {
- merged[pt.timestamp].out = pt.value;
- } else {
- merged[pt.timestamp] = { time: pt.timestamp, in: 0, out: pt.value };
- }
- });
-
- // Convert to array and sort
- const arr = Object.values(merged).sort((a, b) => a.time - b.time);
-
- // Convert date to readable string for X-axis
- return arr.map(d => ({
- ...d,
- formattedTime: new Date(d.time).toLocaleString([], {
- month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
- })
- }));
- }, [series]);
-
- // Calculate totals or max for summary
- const maxIn = Math.max(...chartData.map(d => d.in), 0);
- const maxOut = Math.max(...chartData.map(d => d.out), 0);
-
- const xAxisLabels = chartData.map(d => d.formattedTime);
- const lineSeries = [
- { name: "Download (RX)", data: chartData.map(d => d.in), areaStyle: true, color: "#10b981", smooth: true },
- { name: "Upload (TX)", data: chartData.map(d => d.out), areaStyle: true, color: "#3b82f6", smooth: true }
- ];
-
- return (
- <div className={`p-5 rounded-xl border border-[rgba(2,6,23,0.5)] bg-[rgba(2,6,23,0.5)]`}>
- <div className="flex justify-between items-center mb-4">
- <h3 className="text-lg font-semibold text-white">{series.name}</h3>
- <div className="flex items-center gap-4 text-xs">
- <div className="flex flex-col items-end">
- <span className="text-emerald-400 font-medium">Max IN</span>
- <span className="text-[rgba(16,185,129,0.8)]">{formatBytes(maxIn)}/s</span>
- </div>
- <div className="w-px h-6 bg-[rgba(2,6,23,0.5)]"></div>
- <div className="flex flex-col items-start">
- <span className="text-blue-400 font-medium">Max OUT</span>
- <span className="text-blue-500/80">{formatBytes(maxOut)}/s</span>
- </div>
- </div>
- </div>
-
- <Charts.Line
- xAxis={xAxisLabels}
- data={lineSeries}
- height={250}
- valueFormatter={(val: number) => formatBytes(val) + "/s"}
- showGrid={true}
- showLegend={true}
- />
- </div>
- );
+export function AdvancedBandwidthChart({ series, unit }: { series: AdvancedBandwidthSeries; unit?: string | null }) {
+  const samples = alignedBandwidth(series);
+  const inputs = samples.flatMap(point => point.input == null ? [] : [point.input]), outputs = samples.flatMap(point => point.output == null ? [] : [point.output]);
+  return <section data-interface-chart={series.name} className="min-w-0 rounded-none border border-border bg-surface-1">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-surface-0 p-4"><div className="min-w-0"><h3 className="truncate text-[12px] font-semibold" title={series.name}>{series.name}</h3><p className="mt-1 text-[10px] text-muted-foreground">{samples.length} recorded timestamps · {unit ? `Zabbix unit: ${unit}` : 'Units not provided by item metadata'}</p></div><div className="flex flex-wrap gap-4 text-[10px] text-muted-foreground"><span>Peak RX <strong className="ml-1 font-mono text-foreground-secondary">{sourceRate(inputs.length ? Math.max(...inputs) : null,unit)}</strong></span><span>Peak TX <strong className="ml-1 font-mono text-foreground-secondary">{sourceRate(outputs.length ? Math.max(...outputs) : null,unit)}</strong></span></div></div>
+    {!samples.length ? <OperationalEmpty title="No recorded interface samples" detail="This interface has no values in the selected window. Missing directions are not represented as zero traffic." /> : <div className="min-w-0 p-3"><OperationalLineChart labels={samples.map(point => new Date(point.time).toLocaleString())} series={[{name:'Interface RX',values:samples.map(point => point.input)},{name:'Interface TX',values:samples.map(point => point.output)}]} height={260} format={value => sourceRate(value,unit)} /></div>}
+  </section>;
 }
