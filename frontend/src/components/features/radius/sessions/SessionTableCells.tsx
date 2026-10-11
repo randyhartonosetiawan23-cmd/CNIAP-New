@@ -9,7 +9,7 @@ export function SessionStatusBadge({ label, tone = 'neutral', title }: { label: 
     warning: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
     danger: 'border-rose-500/30 bg-rose-500/10 text-rose-400',
   };
-  return <span title={title} className={cn('inline-flex items-center whitespace-nowrap rounded border px-2 py-0.5 text-[10px] font-semibold leading-tight', tones[tone])}>{label}</span>;
+  return <span title={title} className={cn('inline-flex min-h-5 items-center whitespace-nowrap rounded-[2px] border px-2 py-0.5 text-[10px] font-semibold leading-none', tones[tone])}>{label}</span>;
 }
 
 export function SessionIdentityCell({ name, address, onInspect }: { name?: string | null; address?: string | null; onInspect?: () => void }) {

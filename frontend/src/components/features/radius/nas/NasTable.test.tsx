@@ -192,7 +192,7 @@ describe('NasTable footer', () => {
    expect(container.querySelectorAll('tbody > tr')).toHaveLength(6);
   });
 
- it('spans every visible table column', () => {
+  it('keeps the registry footer outside the horizontal table scroller', () => {
   const { container } = render(
    <ToastProvider>
     <NasTable
@@ -208,10 +208,9 @@ describe('NasTable footer', () => {
    </ToastProvider>,
   );
 
-   const footerCell = container.querySelector('tfoot tr td');
-  const visibleHeaderCount = container.querySelectorAll('thead th').length;
-  expect(footerCell).not.toBeNull();
-  expect(footerCell).toHaveAttribute('colspan', String(visibleHeaderCount));
+   const footer = container.querySelector('[data-ui-contract="operational-table-footer"]');
+   expect(footer).not.toBeNull();expect(footer).toHaveTextContent('devices synchronized');
+   expect(container.querySelector('tfoot')).toBeNull();expect(footer?.closest('table')).toBeNull();
  });
 
  // [DATE: 2026-08-22] [randyhartonosetiawan23@mhs.politala.ac.id]

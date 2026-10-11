@@ -11,7 +11,7 @@ import { enforceQuotas, reconcileStaleSessions, exportNasXlsx } from '@/services
 import { RegistryPageHeader } from '@/components/ui/RegistryPageHeader';
 import { RegistryQueryStatus } from '@/components/ui/RegistryQueryStatus';
 import { RegistryEditorDialog } from '@/components/ui/RegistryEditorDialog';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '@/components/features/radius/operations/OperationalTable';
 import { Button } from '@/components/ui/Button';
 import { UserMultiple, ConnectionTwoWay, DataBase, Warning, Network_2 } from '@/lib/icons/carbon';
 import { OperationalKpis, OperationalPanel, OperationalEmpty, OperationalFacts } from '@/components/features/radius/operations/OperationalWorkspace';

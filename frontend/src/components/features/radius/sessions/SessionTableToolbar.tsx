@@ -1,6 +1,6 @@
 import React, { useId, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
+import { OperationalFilterDrawer } from '@/components/ui/OperationalFilterDrawer';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { Filter, Search, Close } from '@/lib/icons/carbon';
 
@@ -25,7 +25,6 @@ interface SessionTableToolbarProps {
 
 // Matches the NAS registry toolbar: named scope, bounded search, filter count, reset.
 export function SessionTableToolbar(props: SessionTableToolbarProps) {
-  const descriptionId = useId();
   const filterButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   return <>
@@ -55,32 +54,16 @@ export function SessionTableToolbar(props: SessionTableToolbarProps) {
         {props.hasFilters && <Button type="button" size="sm" variant="outline" className="h-9 px-3 text-[11px] font-semibold text-muted-foreground" onClick={props.onReset}>Reset</Button>}
       </div>
     </div>
-    <Dialog open={props.filterOpen} onOpenChange={props.onFilterOpen}>
-      <DialogContent aria-describedby={descriptionId} onCloseAutoFocus={(event) => { event.preventDefault(); filterButton.current?.focus(); }}
-        className="session-workspace fixed inset-y-0 left-auto right-0 flex h-[100dvh] max-h-[100dvh] w-[min(100vw,320px)] max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-l border-border bg-surface-0 p-0 shadow-panel-soft sm:top-[80px] sm:h-[calc(100dvh-80px)] sm:max-h-[calc(100dvh-80px)] [&>button]:hidden">
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2"><Filter size={15} className="text-muted-foreground" /><DialogTitle className="text-[12px] font-semibold tracking-tight text-foreground">Filter {props.title.toLowerCase()}</DialogTitle></div>
-            <div id={descriptionId} className="mt-1"><DialogDescription className="text-[10px] leading-relaxed text-muted-foreground">{props.filterDescription}</DialogDescription></div>
-          </div>
-          <DialogClose aria-label="Close filters" className="flex h-9 w-9 shrink-0 items-center justify-center border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Close size={16} /></DialogClose>
-        </div>
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3 text-[10px] text-muted-foreground">
-          <span>{props.filterCount ? `${props.filterCount} filter group${props.filterCount === 1 ? '' : 's'} active` : 'No advanced filters active'}</span>
-          {props.hasFilters && <Button type="button" size="sm" variant="ghost" onClick={props.onReset}>Clear all</Button>}
-        </div>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">{props.children}</div>
-        <div className="flex shrink-0 justify-end border-t border-border px-5 py-3"><Button type="button" size="sm" variant="outline" onClick={() => props.onFilterOpen(false)}>Done</Button></div>
-      </DialogContent>
-    </Dialog>
+    <OperationalFilterDrawer open={props.filterOpen} onOpenChange={props.onFilterOpen} title={`Filter ${props.title.toLowerCase()}`} description={props.filterDescription} count={props.filterCount} hasFilters={props.hasFilters} onReset={props.onReset} disabled={props.disabled} onRestoreFocus={()=>filterButton.current?.focus()}>{props.children}</OperationalFilterDrawer>
   </>;
 }
 
 export function SessionFilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: { value: string; label: string }[] }) {
+  const id = useId();
   return <div className="space-y-2">
-    <span className="block text-[11px] font-medium text-muted-foreground">{label}</span>
-    <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className="h-9 rounded-none border-border bg-surface-1 text-[11px]"><SelectValue /></SelectTrigger>
-      <SelectContent className="z-[70]">{options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+    <label htmlFor={id} className="block text-[11px] font-semibold text-muted-foreground">{label}</label>
+    <Select value={value} onValueChange={onChange}><SelectTrigger id={id} aria-label={label} className="h-9 rounded-none border-border bg-surface-1 text-[11px]"><SelectValue /></SelectTrigger>
+      <SelectContent className="z-[100] rounded-none border-border bg-surface-0">{options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
     </Select>
   </div>;
 }

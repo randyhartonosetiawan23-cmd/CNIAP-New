@@ -1,4 +1,4 @@
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '../operations/OperationalTable';
 import { RegistryTableActions } from '@/components/ui/RegistryTableActions';
 import { SessionStatusBadge } from '../sessions/SessionTableCells';
 import { sessionTableFooter } from '../sessions/SessionTableFooter';
@@ -20,7 +20,7 @@ export function ProfileTable({ data, bwProfiles, loading, onEdit, onDelete, onIn
     { header: 'Vendor attributes', id: 'mikrotik_group', accessorKey: 'mikrotik_group', sortable: true, size: 180, cell: record => <div className="min-w-0 space-y-0.5 text-[10px] text-muted-foreground"><p className="truncate" title={record.mikrotik_group ?? undefined}>Group: {record.mikrotik_group || '—'}</p><p className="truncate" title={record.mikrotik_address_list ?? undefined}>Address list: {record.mikrotik_address_list || '—'}</p></div> },
     { header: 'Status', id: 'is_active', accessorKey: 'is_active', sortable: true, size: 110, cell: record => <SessionStatusBadge label={record.is_active ? 'Enabled' : 'Disabled'} tone={record.is_active ? 'success' : 'warning'} /> },
   ];
-  return <div className="[&_table]:min-w-[1080px]"><DataTable data={data} columns={columns} loading={loading} pageSize={10} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" actionsWidth={148} stickyActions preservePageOnRefresh rowClassName="h-[72px]"
+  return <div className="[&_table]:min-w-[1080px]"><DataTable data={data} columns={columns} loading={loading} pageSize={10} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" actionsWidth={canWrite?148:80} stickyActions preservePageOnRefresh rowClassName="h-[72px]"
     emptyTitle="No matching profiles" emptyDescription="Change the search or reset filters to review the loaded profile inventory."
     actions={record => <RegistryTableActions name={record.name} busy={busy} onInspect={() => onInspect(record)} onEdit={canWrite ? () => onEdit(record) : undefined} onDelete={canWrite ? () => onDelete(record) : undefined} />}
     footer={table => sessionTableFooter(table, { loaded: data.length, scope: 'matching profiles', busy, allowPageJump: true })} /></div>;

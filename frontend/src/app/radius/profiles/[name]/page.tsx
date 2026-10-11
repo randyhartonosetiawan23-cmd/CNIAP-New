@@ -7,7 +7,7 @@ import { useOperationalQuery } from '@/hooks/useOperationalQuery';
 import { radiusWorkspaceApi as api } from '@/services/radius-workspace-api';
 import { RegistryPageHeader } from '@/components/ui/RegistryPageHeader';
 import { RegistryQueryStatus } from '@/components/ui/RegistryQueryStatus';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '@/components/features/radius/operations/OperationalTable';
 import { Button } from '@/components/ui/Button';
 import { Layers, UserMultiple, ConnectionTwoWay, DataBase, Settings, ChevronLeft } from '@/lib/icons/carbon';
 import { OperationalKpis, OperationalPanel, OperationalEmpty, OperationalTabs, OperationalFacts } from '@/components/features/radius/operations/OperationalWorkspace';

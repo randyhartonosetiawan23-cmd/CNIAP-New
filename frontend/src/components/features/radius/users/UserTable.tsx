@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '../operations/OperationalTable';
 import { Button } from '@/components/ui/Button';
 import { Edit, TrashCan, Launch, Flash } from '@/lib/icons/carbon';
 import type { RadiusUser } from '@/services/radius-api';
@@ -39,10 +39,10 @@ export function UserTable({ data, loading, onEdit, onDelete, onDeepInspect, onDi
   ], [onDeepInspect]);
   return <div className="[&_table]:min-w-[1104px]">
     <DataTable data={data} columns={columns} loading={loading} enableRowSelection={canWrite && !busy}
-      _selectedRows={selectedUsers} onSelectionChange={onSelectionChange} pageSize={10} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" actionsWidth={176} rowClassName="h-[88px] sm:h-[72px]" preservePageOnRefresh stickyActions
+      _selectedRows={selectedUsers} onSelectionChange={onSelectionChange} pageSize={10} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" actionsWidth={canWrite?176:80} rowClassName="h-[88px] sm:h-[72px]" preservePageOnRefresh stickyActions
       selectionSize="sm" selectionBoxClassName="h-3.5 w-3.5 border border-border bg-surface-1 shadow-none"
       emptyTitle="No matching accounts" emptyDescription="No accounts match this loaded registry scope. Change the search or reset the filters."
-      actions={user => <div className="flex items-center justify-center gap-0.5 opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+      actions={user => <div className="flex items-center justify-center gap-0.5">
         {canWrite && <>
           <Button type="button" variant="ghost" size="icon" aria-label={`Disconnect ${user.username}`} title="Request disconnect (up to 20 accounting sessions)" disabled={busy || user.active_sessions === 0} onClick={() => onDisconnect(user.username)} className="h-8 w-8 shrink-0 text-muted-foreground"><Flash size={14} /></Button>
           <Button type="button" variant="ghost" size="icon" aria-label={`Edit ${user.username}`} title="Edit account" disabled={busy} onClick={() => onEdit(user)} className="h-8 w-8 shrink-0 text-muted-foreground"><Edit size={14} /></Button>

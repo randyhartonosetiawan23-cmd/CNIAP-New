@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from './operations/OperationalTable';
 import { Activity, Flash, Power } from '@/lib/icons/carbon';
 import { useConfirmAction } from '@/hooks/useConfirmAction';
 import type { ActiveSession } from '@/services/radius-api';
@@ -108,12 +108,12 @@ export function SessionMonitor({ title = 'Active sessions', compact = false, ses
       emptyAction={hasFilters ? <Button type="button" size="sm" onClick={reset}>Clear filters</Button> : undefined}
       density="compact" borderless rowClassName="group" minRows={0} footerOutside
       footer={(table) => sessionTableFooter(table, { loaded: sessions.length, scope: 'sessions', busy: bulkPending })}
-      actions={canWrite ? (session) => <div className="flex items-center justify-center gap-1 opacity-70 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+      actions={canWrite ? (session) => <div className="flex items-center justify-center gap-1">
         <button type="button" onClick={() => void runAction(session, () => handleBoost(session))} disabled={hasError || bulkPending || pendingIds.has(sessionIdentity(session)) || !session.nas_ip_address || !session.username}
-          className="rounded-none p-1.5 text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex h-8 w-8 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={`Request bandwidth preset for ${session.username}`} title="Request 51,200 kbps down/up for this user at the NAS"><Flash size={14} /></button>
         <button type="button" onClick={() => void runAction(session, () => handleDisconnect(session))} disabled={hasError || bulkPending || pendingIds.has(sessionIdentity(session)) || !session.nas_ip_address || !session.acct_session_id}
-          className="rounded-none p-1.5 text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex h-8 w-8 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={`Terminate session for ${session.username}`} title="Terminate session"><Power size={14} /></button>
       </div> : undefined} />}
     </SessionWorkspacePanel>

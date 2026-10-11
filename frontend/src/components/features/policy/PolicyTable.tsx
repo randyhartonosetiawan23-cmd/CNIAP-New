@@ -1,4 +1,4 @@
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '../radius/operations/OperationalTable';
 import { RegistryTableActions } from '@/components/ui/RegistryTableActions';
 import { SessionStatusBadge } from '../radius/sessions/SessionTableCells';
 import { sessionTableFooter } from '../radius/sessions/SessionTableFooter';
@@ -16,7 +16,7 @@ export function PolicyTable({ data, loading, onEdit, onInspect, onDelete, canWri
     { header: 'Recorded hits', id: 'hit_count', accessorKey: 'hit_count', sortable: true, align: 'right', size: 156, cell: record => <span className="font-mono text-[12px] text-foreground-secondary">{typeof record.hit_count === 'number' ? record.hit_count.toLocaleString() : '—'}</span> },
     { header: 'Status', id: 'is_active', accessorKey: 'is_active', sortable: true, size: 108, cell: record => <SessionStatusBadge label={record.is_active ? 'Enabled' : 'Disabled'} tone={record.is_active ? 'success' : 'warning'} /> },
   ];
-  return <div className="[&_table]:min-w-[1100px]"><DataTable data={data} columns={columns} loading={loading} pageSize={20} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" stickyActions actionsWidth={148} preservePageOnRefresh rowClassName="h-[72px]"
+  return <div className="[&_table]:min-w-[1100px]"><DataTable data={data} columns={columns} loading={loading} pageSize={20} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" stickyActions actionsWidth={canWrite?148:80} preservePageOnRefresh rowClassName="h-[72px]"
     emptyTitle="No matching rules" emptyDescription="Search and filters apply to the loaded rule registry. Reset them to review all loaded rules."
     actions={record => <RegistryTableActions name={record.name} busy={busy} onInspect={onInspect ? () => onInspect(record) : undefined} onEdit={canWrite ? () => onEdit(record) : undefined} onDelete={canWrite && onDelete ? () => onDelete(record) : undefined} />}
     footer={table => sessionTableFooter(table, { loaded: data.length, scope: 'matching loaded rules', busy, allowPageJump: true })} /></div>;

@@ -1,4 +1,4 @@
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '../operations/OperationalTable';
 import { RegistryTableActions } from '@/components/ui/RegistryTableActions';
 import { SessionStatusBadge } from '../sessions/SessionTableCells';
 import { sessionTableFooter } from '../sessions/SessionTableFooter';
@@ -16,7 +16,7 @@ export function BandwidthProfileTable({ data, loading, onEdit, onDelete, onInspe
     { header: 'Priority', id: 'priority', accessorKey: 'priority', sortable: true, size: 110, cell: record => <SessionStatusBadge label={`P${record.priority ?? 8}`} title="1 is highest; 8 is lowest configured queue priority" /> },
     { header: 'Data cap', id: 'max_data_mb', accessorKey: 'max_data_mb', sortable: true, size: 140, cell: record => <span className="font-mono text-[11px] text-foreground-secondary">{record.max_data_mb != null && record.max_data_mb > 0 ? `${record.max_data_mb.toLocaleString()} MB` : 'No explicit cap'}</span> },
   ];
-  return <div className="[&_table]:min-w-[1040px]"><DataTable data={data} columns={columns} loading={loading} pageSize={10} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" actionsWidth={148} stickyActions preservePageOnRefresh rowClassName="h-[72px]"
+  return <div className="[&_table]:min-w-[1040px]"><DataTable data={data} columns={columns} loading={loading} pageSize={10} minRows={6} density="compact" borderless footerOutside tableLayout="fixed" actionsWidth={canWrite?148:80} stickyActions preservePageOnRefresh rowClassName="h-[72px]"
     emptyTitle="No matching templates" emptyDescription="Change the search or reset the filters to review loaded QoS templates."
     actions={record => <RegistryTableActions name={record.name} busy={busy} onInspect={() => onInspect(record)} onEdit={canWrite ? () => onEdit(record) : undefined} onDelete={canWrite ? () => onDelete(record) : undefined} />}
     footer={table => sessionTableFooter(table, { loaded: data.length, scope: 'matching templates', busy, allowPageJump: true })} /></div>;

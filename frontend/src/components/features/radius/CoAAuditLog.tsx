@@ -5,7 +5,7 @@ import { useOperationalQuery } from '@/hooks/useOperationalQuery';
 import { getCoALogs, type CoAAudit } from '@/services/radius-api';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/Button';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from './operations/OperationalTable';
 import { View } from '@/lib/icons/carbon';
 import { SessionRecordDialog } from './sessions/SessionRecordDialog';
 import { SessionFilterSelect, SessionTableToolbar } from './sessions/SessionTableToolbar';
@@ -80,7 +80,7 @@ export function CoAAuditLog({ username, nasIp, limit = 100, managedRefresh = fal
       emptyAction={hasFilters ? <Button type="button" size="sm" onClick={reset}>Clear filters</Button> : undefined}
       footer={(table) => sessionTableFooter(table, { loaded: logs.length, scope: 'audit requests', busy: isFetching || filterPending })}
       actions={(row) => <button type="button" aria-label="View request detail" title="View request detail" onClick={() => setDetail({ kind: 'coa', data: row, observedAt: dataUpdatedAt })}
-        className="rounded-none p-1.5 text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><View size={14} /></button>} />}
+        className="flex h-8 w-8 items-center justify-center rounded-none text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><View size={14} /></button>} />}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 font-mono text-[10px] text-muted-foreground">
       <span>{period} · fetch limit {loadedLimit} · newest loaded window{nasIp ? ' · NAS filter applies to loaded records' : ''}</span>
       {logs.length >= loadedLimit && loadedLimit < 1000 && <Button type="button" size="sm" variant="outline" disabled={isFetching} onClick={() => setLoadedLimit((value) => Math.min(1000, value + 100))}>Load more records</Button>}

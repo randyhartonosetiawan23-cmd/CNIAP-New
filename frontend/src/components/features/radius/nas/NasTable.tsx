@@ -103,12 +103,12 @@
 "use client";
 
 import React, { useMemo, useEffect, useRef, useState } from 'react';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '../operations/OperationalTable';
+import { sessionTableFooter } from '../sessions/SessionTableFooter';
 import {
   Edit,
   TrashCan as Trash,
   Launch as ExternalLink,
-  ChevronLeft,
   ChevronRight,
   ChevronDown,
   Filter,
@@ -1011,11 +1011,12 @@ export function NasTable({
       </div>
 
       <DataTable<NasRow>
+        tableLayout="auto"
         data={processedData}
         columns={columns}
         loading={loading}
         actions={(n: NasRow) => (
-          <div className="flex items-center justify-center gap-1 opacity-70 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          <div className="flex items-center justify-center gap-1">
             {canProbe && (
               <button
                 type="button"
@@ -1024,7 +1025,7 @@ export function NasTable({
                 title="Active Bidirectional RADIUS Probe (UDP 3799 Loopback)"
                 aria-label={`Probe RADIUS on ${n.shortname || n.nasname}`}
                 className={cn(
-                   "p-1.5 text-muted-foreground hover:text-amber-400 hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                   "flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-amber-400 hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   probingNasId === n.id && "animate-spin text-amber-500"
                 )}
               >
@@ -1037,7 +1038,7 @@ export function NasTable({
                 onClick={() => onEdit(n)}
               title={`Edit ${n.shortname || n.nasname}`}
               aria-label={`Edit ${n.shortname || n.nasname}`}
-               className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+               className="flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <Edit size={14} />
             </button>
@@ -1047,7 +1048,7 @@ export function NasTable({
               onClick={() => onAnalytics(n)}
               title={`Open analytics for ${n.shortname || n.nasname}`}
               aria-label={`Open analytics for ${n.shortname || n.nasname}`}
-               className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+               className="flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-foreground hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <ExternalLink size={14} />
             </button>
@@ -1057,7 +1058,7 @@ export function NasTable({
                 onClick={() => onDelete(n)}
                 title={`Delete ${n.shortname || n.nasname}`}
                 aria-label={`Delete ${n.shortname || n.nasname}`}
-                 className="p-1.5 text-muted-foreground hover:text-rose-400 hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                 className="flex h-8 w-8 items-center justify-center text-muted-foreground hover:text-rose-400 hover:bg-surface-highlight transition-colors rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <Trash size={14} />
               </button>
@@ -1107,72 +1108,10 @@ export function NasTable({
       emptyIcon={hasActiveFilters ? <Filter size={28} className="text-border-strong" /> : <BareMetalServer size={28} className="text-border-strong" />}
       emptyTitle={hasActiveFilters ? "No matching NAS devices found" : "No NAS devices registered"}
       emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}
-      footer={(table) => (
-        <td colSpan={table.getVisibleFlatColumns().length} className="px-4 py-3 bg-surface-1 border-t border-border">
-          {/* [2026-08-22] Derive span from composed selection/data/action columns. REF: NAS-FRONTEND-STABILITY-AUDIT-2026-08-22 */}
-                {data.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
-                      <span className="text-foreground font-bold">{loadedCount}</span> devices synchronized
-                      {!hidePagination && table.getPageCount() > 1 && (
-                        <span className="text-muted-foreground/60 font-sans text-[10px] pl-1">
-                          (Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()})
-                        </span>
-                      )}
-                    </div>
-
- <div className="flex flex-wrap items-center gap-3 sm:gap-6">
- {!hidePagination && (
- <div className="flex items-center gap-2">
- <span className="text-[10px] font-bold text-muted-foreground tracking-wider">Rows per page</span>
- <div className="flex items-center bg-surface-0 border border-border rounded-none overflow-hidden">
- {[10, 20, 50, 100].map((size) => (
- <button
- type="button"
- key={size}
- onClick={() => table.setPageSize(size)}
- aria-pressed={table.getState().pagination.pageSize === size}
- className={cn(
- "px-2.5 py-0.5 text-[10px] font-bold transition-colors border-r last:border-0 border-border tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
- table.getState().pagination.pageSize === size
- ? "bg-surface-1 text-foreground"
- : "text-muted-foreground hover:text-foreground hover:bg-surface-highlight"
- )}
- >
- {size}
- </button>
- ))}
- </div>
- </div>
- )}
-
- {!hidePagination && table.getPageCount() > 1 && (
- <div className="flex items-center gap-1 border-l border-border pl-6">
- <button
- type="button"
- onClick={() => table.previousPage()}
- disabled={!table.getCanPreviousPage()}
- aria-label="Previous page"
- className="p-1 hover:bg-surface-highlight text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors border border-border rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
- >
- <ChevronLeft size={14} />
- </button>
- <button
- type="button"
- onClick={() => table.nextPage()}
- disabled={!table.getCanNextPage()}
- aria-label="Next page"
- className="p-1 hover:bg-surface-highlight text-muted-foreground hover:text-foreground disabled:opacity-20 transition-colors border border-border rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
- >
- <ChevronRight size={14} />
- </button>
- </div>
- )}
- </div>
- </div>
- )}
- </td>
- )}
+       footer={table => data.length > 0 ? sessionTableFooter(table, {
+         loaded: loadedCount, busy: loading, hidePagination, allowPageJump: true,
+         summary: <><span><strong className="text-foreground-secondary">{loadedCount.toLocaleString()}</strong> devices synchronized</span>{!hidePagination && <> · Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</>}</>,
+       }) : null}
  />
  </div>
  );

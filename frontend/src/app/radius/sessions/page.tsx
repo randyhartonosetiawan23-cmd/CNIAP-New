@@ -23,7 +23,7 @@ import { getAccountingRecords, getAuthLogs, reconcileStaleSessions, type Account
 import { getHotspotDevices, updateHotspotDevice } from '@/services/hotspot-api';
 import exportService from '@/services/export-api';
 import { Button } from '@/components/ui/Button';
-import { DataTable, type Column } from '@/components/ui/DataTable';
+import { OperationalTable as DataTable, type Column } from '@/components/features/radius/operations/OperationalTable';
 import { ConnectionTwoWay, Time, Identification, Laptop, Download, Upload, UserMultiple, Filter } from '@/lib/icons/carbon';
 
 type MainTab = 'active' | 'history' | 'auth' | 'audit' | 'devices';

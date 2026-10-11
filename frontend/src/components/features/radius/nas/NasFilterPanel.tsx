@@ -35,15 +35,14 @@
 
 "use client";
 
-import React, { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
+import { OperationalFilterDrawer } from '@/components/ui/OperationalFilterDrawer';
+import { SessionFilterSelect } from '../sessions/SessionTableToolbar';
 import { cn } from '@/lib/utils';
 import { 
- Close as X, 
- Filter, 
  BareMetalServer as Device, 
  Map as MapPin, 
  Timer,
- Reset,
  Warning as AlertCircle,
  ArrowUpRight,
  RecentlyViewed
@@ -66,50 +65,6 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  //           reader users had no focus containment or restoration.
  // IMPACT  : NasFilterPanel accessibility (WCAG 2.2 dialog pattern).
  // REF     : NAS-FILTER-PANEL-A11Y-2026-08-21
- const panelRef = React.useRef<HTMLElement | null>(null);
-
- useEffect(() => {
-  if (!isOpen) return;
-  const previouslyFocused = document.activeElement as HTMLElement | null;
-
-  const getFocusable = (): HTMLElement[] =>
-    panelRef.current
-      ? Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
-        ).filter((el) => el.offsetParent !== null)
-      : [];
-
-  const initial = getFocusable();
-  (initial.length > 0 ? initial[0] : panelRef.current)?.focus();
-
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      onClose();
-      return;
-    }
-    if (e.key !== 'Tab' || !panelRef.current) return;
-    const items = getFocusable();
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement as HTMLElement | null;
-    if (e.shiftKey && (active === first || !panelRef.current.contains(active))) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && (active === last || !panelRef.current.contains(active))) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
-
-  document.addEventListener('keydown', handleKeyDown);
-  return () => {
-    document.removeEventListener('keydown', handleKeyDown);
-    previouslyFocused?.focus?.();
-  };
- }, [isOpen, onClose]);
 
  const activeSiteIds = useMemo(() => {
  return new Set(nasList.map((n) => n.site_id).filter(Boolean));
@@ -282,52 +237,8 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  if (!isOpen) return null;
 
  return (
- <>
- <div className="fixed inset-0 z-[59] bg-background/80 backdrop-blur-sm" onClick={onClose} />
- <aside
- ref={panelRef}
- role="dialog"
- aria-modal="true"
- aria-label="NAS inventory filters"
- tabIndex={-1}
-  className="fixed right-0 top-[80px] z-[60] flex h-[calc(100vh-80px)] w-80 flex-col border-l border-border bg-surface-0 shadow-panel-soft focus-visible:outline-none"
- >
- <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-border">
- <div className="min-w-0">
- <div className="flex items-center gap-2 text-muted-foreground">
- <Filter size={15} />
- <h3 className="text-[12px] font-semibold tracking-tight text-foreground">Filter NAS inventory</h3>
- </div>
- <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
- Narrow the registry by state, vendor, or deployment site.
- </p>
- </div>
- <button
- type="button"
- onClick={onClose}
- className="p-2 text-muted-foreground hover:text-foreground hover:bg-surface-highlight border border-transparent hover:border-border transition-colors rounded-none"
- aria-label="Close filters"
- >
- <X size={16} />
- </button>
- </div>
-
- <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
- <span className="font-medium tracking-tight">
- {hasActiveFilters ? `${activeFilterCount} filter group${activeFilterCount === 1 ? '' : 's'} active` : 'No filters active'}
- </span>
- {hasActiveFilters && (
- <button
- type="button"
- onClick={clearFilters}
- className="inline-flex items-center gap-1 rounded-none px-2 py-1 text-muted-foreground transition-colors hover:bg-surface-highlight hover:text-foreground"
- >
- <Reset size={12} /> Clear all
- </button>
- )}
- </div>
-
- <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-6">
+ <OperationalFilterDrawer open={isOpen} onOpenChange={value=>{if(!value)onClose();}} title="Filter NAS inventory" description="Narrow loaded rows or query the server registry. Changes apply immediately; resetting these filters preserves the table search." count={activeFilterCount} hasFilters={hasActiveFilters} onReset={clearFilters}>
+ <div className="space-y-5 [&_section]:space-y-3 [&_button]:min-h-9 [&_select]:h-9">
  <section className="space-y-3">
  <div className="flex items-center gap-2 text-muted-foreground">
  <Timer size={14} />
@@ -663,19 +574,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
   <span className="text-[10px] font-bold tracking-[0.08em]">Server registry filters</span>
  </div>
 
- <div className="space-y-2">
-  <label className="block text-[10px] font-bold tracking-wider text-muted-foreground">SERVER SITE</label>
- <select
- value={filters.registry.siteId ?? ''}
- onChange={(e) => onFiltersChange({ ...filters, registry: { ...filters.registry, siteId: e.target.value === '' ? null : Number(e.target.value) } })}
-  className="w-full h-8 px-2 text-[11px] bg-surface-0 border border-border rounded-none text-foreground-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
- >
- <option value="">Any site</option>
- {sites.map((site) => (
- <option key={site.id} value={site.id}>{site.name}</option>
- ))}
- </select>
- </div>
+ <SessionFilterSelect label="Server site" value={filters.registry.siteId==null?'all':String(filters.registry.siteId)} onChange={value=>onFiltersChange({...filters,registry:{...filters.registry,siteId:value==='all'?null:Number(value)}})} options={[{value:'all',label:'Any site'},...sites.map(site=>({value:String(site.id),label:site.name}))]} />
 
  {([['enabled', 'RADIUS enabled'], ['monitored', 'Monitored']] as const).map(([key, label]) => (
  <div key={key} className="space-y-1">
@@ -747,30 +646,7 @@ export function NasFilterPanel({ isOpen, onClose, filters, onFiltersChange, site
  </section>
  </div>
 
- <div className="flex items-center gap-3 border-t border-border bg-surface-1/60 p-5">
- <button
- type="button"
- onClick={clearFilters}
- className={cn(
-  "flex-1 py-2 text-[12px] font-semibold transition-colors rounded-none border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
- hasActiveFilters
-  ? "text-foreground-secondary border-border bg-surface-0 hover:text-foreground hover:border-border-strong"
-  : "text-muted-foreground border-border bg-surface-1/60 cursor-default"
- )}
- disabled={!hasActiveFilters}
- >
- Clear filters
- </button>
- <button
- type="button"
- onClick={onClose}
-  className="flex-1 py-2 bg-action-primary hover:bg-action-primary/90 text-action-primary-foreground text-[12px] font-semibold transition-colors rounded-none border border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
- >
- Close panel
- </button>
- </div>
- </aside>
- </>
+ </OperationalFilterDrawer>
  );
 }
 // [DATE: 2026-09-20] [randyhartonosetiawan23@mhs.politala.ac.id]

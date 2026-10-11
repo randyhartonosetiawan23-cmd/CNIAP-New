@@ -122,7 +122,7 @@ export interface Column<T> {
  columns?: Column<T>[];
 }
 
-interface DataTableProps<T> {
+export interface DataTableProps<T> {
  data: T[];
  columns: Column<T>[];
  onEdit?: (item: T) => void;
@@ -163,6 +163,7 @@ interface DataTableProps<T> {
  actionsWidth?: number;
  preservePageOnRefresh?: boolean;
  stickyActions?: boolean;
+ variant?: 'default' | 'operational';
 }
 
 export function DataTable<T extends { id: number | string }>({
@@ -206,6 +207,7 @@ export function DataTable<T extends { id: number | string }>({
  actionsWidth = 110,
  preservePageOnRefresh = false,
  stickyActions = false,
+ variant = 'default',
 }: DataTableProps<T>) {
  const [sorting, setSorting] = useState<SortingState>([]);
  const [globalFilter, setGlobalFilter] = useState('');
@@ -273,7 +275,7 @@ export function DataTable<T extends { id: number | string }>({
  <>
  <span className={cn(
  "text-xs font-semibold tracking-normal transition-colors",
- isSorted ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+ isSorted ? (variant === 'operational' ? 'text-foreground' : "text-primary") : "text-muted-foreground group-hover:text-foreground"
  )}>
  {col.header}
  </span>
@@ -282,9 +284,9 @@ export function DataTable<T extends { id: number | string }>({
   "transition-opacity duration-300",
   isSorted ? "opacity-100" : "opacity-40"
  )} aria-hidden="true">
- {isSorted === 'asc' && <ArrowUp className="w-3 h-3 text-primary" />}
- {isSorted === 'desc' && <ArrowDown className="w-3 h-3 text-primary" />}
- {!isSorted && <ArrowsSort className="w-3 h-3 text-zinc-500" />}
+ {isSorted === 'asc' && <ArrowUp className={cn('h-3 w-3',variant==='operational'?'text-foreground':'text-primary')} />}
+ {isSorted === 'desc' && <ArrowDown className={cn('h-3 w-3',variant==='operational'?'text-foreground':'text-primary')} />}
+ {!isSorted && <ArrowsSort className="w-3 h-3 text-muted-foreground" />}
  </span>
  )}
  </>
@@ -319,7 +321,7 @@ export function DataTable<T extends { id: number | string }>({
  );
  },
  cell: ({ row }: CellContext<T, unknown>) => {
- const cellContent = col.cell ? col.cell(row.original) : (col.accessorKey ? ((row.original as Record<string, unknown>)[col.accessorKey as string] ?? '-') : '-');
+ const cellContent = col.cell ? col.cell(row.original) : (col.accessorKey ? ((row.original as Record<string, unknown>)[col.accessorKey as string] ?? (variant==='operational'?'—':'-')) : (variant==='operational'?'—':'-'));
  
  if (col.cell) {
  return cellContent as React.ReactElement;
@@ -330,7 +332,7 @@ export function DataTable<T extends { id: number | string }>({
  "transition-colors duration-200 text-xs font-medium text-foreground-secondary",
  isClientSide && "text-xs"
  )}>
- {typeof cellContent === 'number' ? cellContent.toFixed(2) : String(cellContent)}
+ {typeof cellContent === 'number' ? variant==='operational'?cellContent.toLocaleString(undefined,{maximumFractionDigits:3}):cellContent.toFixed(2) : String(cellContent)}
  </div>
  );
  },
@@ -444,7 +446,7 @@ export function DataTable<T extends { id: number | string }>({
  }
 
  return baseCols;
- }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, actionsWidth, tableLayout, isClientSide]);
+  }, [columns, onEdit, onDelete, enableRowSelection, selectionSize, selectionBoxClassName, actions, actionsWidth, tableLayout, isClientSide, variant]);
 
  // eslint-disable-next-line react-hooks/incompatible-library
  const table = useReactTable({
@@ -567,7 +569,7 @@ export function DataTable<T extends { id: number | string }>({
  </div>
  )}
 
- <div data-testid="data-table" data-ui-contract="data-table" className={cn(
+ <div data-testid="data-table" data-ui-contract="data-table" data-table-variant={variant} className={cn(
  "w-full rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border",
  !borderless && "border-x border-b border-border"
  )}>
@@ -650,22 +652,22 @@ export function DataTable<T extends { id: number | string }>({
  </thead>
  <tbody className="divide-y divide-border/20 bg-surface-0/40">
  {loading ? (
- Array.from({ length: 10 }).map((_, i) => (
- <tr key={i} className="border-b border-border/10">
+ Array.from({ length: variant==='operational'?Math.max(minRows,6):10 }).map((_, i) => (
+ <tr key={i} data-table-placeholder="loading" className={cn('border-b border-border/10',variant==='operational'&&'h-[72px]',variant==='operational'&&typeof rowClassName==='string'&&rowClassName)}>
  {table.getVisibleFlatColumns().map((column, j) => (
  <td key={j} className={cn(
  "px-4",
  density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
  stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-surface-0'
  )}>
- <div className="h-3 bg-surface-1/40 animate-pulse w-full rounded-none" />
+ <div className={cn('h-3 w-full animate-pulse rounded-none',variant==='operational'?'bg-surface-2':'bg-surface-1/40')} />
  </td>
  ))}
  </tr>
  ))
- ) : table.getRowModel().rows.length === 0 && minRows === 0 ? (
- <tr>
- <td colSpan={table.getVisibleFlatColumns().length} className="bg-surface-0/20">
+ ) : table.getRowModel().rows.length === 0 && (minRows === 0 || variant==='operational') ? (
+ <tr data-table-placeholder="empty">
+ <td colSpan={table.getVisibleFlatColumns().length} className="bg-surface-0/20" style={variant==='operational'?{height:Math.max(minRows,3)*72}:undefined}>
   <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
   <div className="flex h-10 w-10 items-center justify-center border border-border bg-surface-2 text-muted-foreground">
   {emptyIcon || <FileX2 size={24} strokeWidth={1.5} />}
@@ -686,6 +688,7 @@ export function DataTable<T extends { id: number | string }>({
  key={row.id}
  className={cn(
  "group transition-colors duration-150 border-b border-border/30 last:border-0",
+ variant==='operational'&&'h-[72px]',
  // [2026-05-17] engineer@sistem.id
  // CHANGE : Standardized alternating zebra striping colors to solid, non-transparent premium deep grays (#121214 and #19191d).
  // REASON : Transparent opacities (/65 and /45) caused color bleeding, visual splitting across columns, and disjointed gaps between real data and empty filler rows.
@@ -729,7 +732,7 @@ export function DataTable<T extends { id: number | string }>({
 
  {/* Fill empty rows to maintain consistent height */}
  {/* Fill empty rows to maintain consistent height */}
- {!loading && table.getRowModel().rows.length < minRows && (
+ {!loading && table.getRowModel().rows.length < minRows && !(variant==='operational'&&table.getRowModel().rows.length===0) && (
  Array.from({ length: minRows - table.getRowModel().rows.length }).map((_, i) => {
  const isFirstEmpty = i === 0 && table.getRowModel().rows.length === 0;
 
@@ -762,14 +765,15 @@ export function DataTable<T extends { id: number | string }>({
  }
 
  return (
- <tr key={`empty-${i}`} className={cn(
+ <tr key={`empty-${i}`} data-table-placeholder="filler" className={cn(
  "border-b border-border/30 last:border-0",
  // [2026-05-17] engineer@sistem.id
  // CHANGE : Configured solid dark background (#0c0c0e) for empty filler rows.
  // REASON : Ensures zebra striping is only active on actual rows that contain data, avoiding visual clutter on empty space.
  // IMPACT : DataTable.tsx empty row styling
  // REF : none
-  "bg-surface-0"
+  "bg-surface-0",
+  variant==='operational'&&'h-[72px]',variant==='operational'&&typeof rowClassName==='string'&&rowClassName
  )}>
  {/* [2026-05-17] engineer@sistem.id
  CHANGE : Aligned empty filler cells with the exact same width styles, borders, and column-specific padding as real cells.
@@ -816,7 +820,7 @@ export function DataTable<T extends { id: number | string }>({
  </div>
 
  {footer && footerOutside && (
-  <div className="border-t border-border bg-surface-1 px-4 py-3">
+  <div data-ui-contract={variant==='operational'?'operational-table-footer':undefined} className="border-t border-border bg-surface-1 px-4 py-3">
    {footerIsTableCell ? (footerContent as React.ReactElement<{ children?: React.ReactNode }>).props.children : footerContent}
   </div>
  )}
