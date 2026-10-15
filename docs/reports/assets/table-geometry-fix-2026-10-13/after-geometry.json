@@ -1,0 +1,6898 @@
+[
+  {
+    "name": "nas",
+    "theme": "midnight",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 911,
+      "width": 2235,
+      "height": 476.5,
+      "top": 911,
+      "right": 2243,
+      "bottom": 1387.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 8,
+          "y": 911,
+          "width": 56,
+          "height": 44.5,
+          "top": 911,
+          "right": 64,
+          "bottom": 955.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 64,
+          "y": 911,
+          "width": 330,
+          "height": 44.5,
+          "top": 911,
+          "right": 394,
+          "bottom": 955.5,
+          "left": 64
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 394,
+          "y": 911,
+          "width": 200,
+          "height": 44.5,
+          "top": 911,
+          "right": 594,
+          "bottom": 955.5,
+          "left": 394
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 594,
+          "y": 911,
+          "width": 220,
+          "height": 44.5,
+          "top": 911,
+          "right": 814,
+          "bottom": 955.5,
+          "left": 594
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 814,
+          "y": 911,
+          "width": 220,
+          "height": 44.5,
+          "top": 911,
+          "right": 1034,
+          "bottom": 955.5,
+          "left": 814
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1034,
+          "y": 911,
+          "width": 130,
+          "height": 44.5,
+          "top": 911,
+          "right": 1164,
+          "bottom": 955.5,
+          "left": 1034
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1164,
+          "y": 911,
+          "width": 220,
+          "height": 44.5,
+          "top": 911,
+          "right": 1384,
+          "bottom": 955.5,
+          "left": 1164
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1384,
+          "y": 911,
+          "width": 100,
+          "height": 44.5,
+          "top": 911,
+          "right": 1484,
+          "bottom": 955.5,
+          "left": 1384
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1484,
+          "y": 911,
+          "width": 175,
+          "height": 44.5,
+          "top": 911,
+          "right": 1659,
+          "bottom": 955.5,
+          "left": 1484
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1659,
+          "y": 911,
+          "width": 130,
+          "height": 44.5,
+          "top": 911,
+          "right": 1789,
+          "bottom": 955.5,
+          "left": 1659
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 1789,
+          "y": 911,
+          "width": 110,
+          "height": 44.5,
+          "top": 911,
+          "right": 1899,
+          "bottom": 955.5,
+          "left": 1789
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 1899,
+          "y": 911,
+          "width": 160,
+          "height": 44.5,
+          "top": 911,
+          "right": 2059,
+          "bottom": 955.5,
+          "left": 1899
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 198,
+          "y": 911,
+          "width": 184,
+          "height": 44.5,
+          "top": 911,
+          "right": 382,
+          "bottom": 955.5,
+          "left": 198
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 374
+    },
+    "action": {
+      "x": 198,
+      "y": 955.5,
+      "width": 184,
+      "height": 72,
+      "top": 955.5,
+      "right": 382,
+      "bottom": 1027.5,
+      "left": 198
+    }
+  },
+  {
+    "name": "users",
+    "theme": "midnight",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 798,
+      "width": 1104,
+      "height": 572.5,
+      "top": 798,
+      "right": 1112,
+      "bottom": 1370.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 8,
+          "y": 798,
+          "width": 56,
+          "height": 44.5,
+          "top": 798,
+          "right": 64,
+          "bottom": 842.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 64,
+          "y": 798,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 798,
+          "right": 320.96875,
+          "bottom": 842.5,
+          "left": 64
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 320.96875,
+          "y": 798,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 798,
+          "right": 447.734375,
+          "bottom": 842.5,
+          "left": 320.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 447.734375,
+          "y": 798,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 569.359375,
+          "bottom": 842.5,
+          "left": 447.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 569.359375,
+          "y": 798,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 798,
+          "right": 661.859375,
+          "bottom": 842.5,
+          "left": 569.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 661.859375,
+          "y": 798,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 795.484375,
+          "bottom": 842.5,
+          "left": 661.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 795.484375,
+          "y": 798,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 798,
+          "right": 935.953125,
+          "bottom": 842.5,
+          "left": 795.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 205.953125,
+          "y": 798,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 798,
+          "right": 382,
+          "bottom": 842.5,
+          "left": 205.953125
+        }
+      }
+    ],
+    "rows": [
+      88,
+      88,
+      88,
+      88,
+      88,
+      88
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 374
+    },
+    "action": {
+      "x": 205.953125,
+      "y": 842.5,
+      "width": 176.046875,
+      "height": 88,
+      "top": 842.5,
+      "right": 382,
+      "bottom": 930.5,
+      "left": 205.953125
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "midnight",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 798,
+      "width": 1104,
+      "height": 572.5,
+      "top": 798,
+      "right": 1112,
+      "bottom": 1370.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 8,
+          "y": 798,
+          "width": 56,
+          "height": 44.5,
+          "top": 798,
+          "right": 64,
+          "bottom": 842.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 64,
+          "y": 798,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 798,
+          "right": 320.96875,
+          "bottom": 842.5,
+          "left": 64
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 320.96875,
+          "y": 798,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 798,
+          "right": 447.734375,
+          "bottom": 842.5,
+          "left": 320.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 447.734375,
+          "y": 798,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 569.359375,
+          "bottom": 842.5,
+          "left": 447.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 569.359375,
+          "y": 798,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 798,
+          "right": 661.859375,
+          "bottom": 842.5,
+          "left": 569.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 661.859375,
+          "y": 798,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 795.484375,
+          "bottom": 842.5,
+          "left": 661.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 795.484375,
+          "y": 798,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 798,
+          "right": 935.953125,
+          "bottom": 842.5,
+          "left": 795.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 205.953125,
+          "y": 798,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 798,
+          "right": 382,
+          "bottom": 842.5,
+          "left": 205.953125
+        }
+      }
+    ],
+    "rows": [
+      88,
+      88,
+      88,
+      88,
+      88,
+      88
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 374
+    },
+    "action": {
+      "x": 205.953125,
+      "y": 842.5,
+      "width": 176.046875,
+      "height": 88,
+      "top": 842.5,
+      "right": 382,
+      "bottom": 930.5,
+      "left": 205.953125
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "midnight",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 852,
+      "width": 1240,
+      "height": 476.5,
+      "top": 852,
+      "right": 1248,
+      "bottom": 1328.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 8,
+          "y": 852,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 852,
+          "right": 288.5,
+          "bottom": 896.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 288.5,
+          "y": 852,
+          "width": 220.390625,
+          "height": 44.5,
+          "top": 852,
+          "right": 508.890625,
+          "bottom": 896.5,
+          "left": 288.5
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 508.890625,
+          "y": 852,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 852,
+          "right": 789.390625,
+          "bottom": 896.5,
+          "left": 508.890625
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 789.390625,
+          "y": 852,
+          "width": 200.359375,
+          "height": 44.5,
+          "top": 852,
+          "right": 989.75,
+          "bottom": 896.5,
+          "left": 789.390625
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 989.75,
+          "y": 852,
+          "width": 110.1875,
+          "height": 44.5,
+          "top": 852,
+          "right": 1099.9375,
+          "bottom": 896.5,
+          "left": 989.75
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 233.9375,
+          "y": 852,
+          "width": 148.0625,
+          "height": 44.5,
+          "top": 852,
+          "right": 382,
+          "bottom": 896.5,
+          "left": 233.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1240,
+      "client": 374
+    },
+    "action": {
+      "x": 233.9375,
+      "y": 896.5,
+      "width": 148.0625,
+      "height": 72,
+      "top": 896.5,
+      "right": 382,
+      "bottom": 968.5,
+      "left": 233.9375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "midnight",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 852,
+      "width": 1120,
+      "height": 764.5,
+      "top": 852,
+      "right": 1128,
+      "bottom": 1616.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 8,
+          "y": 852,
+          "width": 292.640625,
+          "height": 44.5,
+          "top": 852,
+          "right": 300.640625,
+          "bottom": 896.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 300.640625,
+          "y": 852,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 852,
+          "right": 509.671875,
+          "bottom": 896.5,
+          "left": 300.640625
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 509.671875,
+          "y": 852,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 852,
+          "right": 718.703125,
+          "bottom": 896.5,
+          "left": 509.671875
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 718.703125,
+          "y": 852,
+          "width": 114.953125,
+          "height": 44.5,
+          "top": 852,
+          "right": 833.65625,
+          "bottom": 896.5,
+          "left": 718.703125
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 833.65625,
+          "y": 852,
+          "width": 146.3125,
+          "height": 44.5,
+          "top": 852,
+          "right": 979.96875,
+          "bottom": 896.5,
+          "left": 833.65625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 233.96875,
+          "y": 852,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 852,
+          "right": 382,
+          "bottom": 896.5,
+          "left": 233.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1120,
+      "client": 374
+    },
+    "action": {
+      "x": 233.96875,
+      "y": 896.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 896.5,
+      "right": 382,
+      "bottom": 968.5,
+      "left": 233.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "midnight",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 798,
+      "width": 1180,
+      "height": 476.5,
+      "top": 798,
+      "right": 1188,
+      "bottom": 1274.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 8,
+          "y": 798,
+          "width": 112,
+          "height": 44.5,
+          "top": 798,
+          "right": 120,
+          "bottom": 842.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 120,
+          "y": 798,
+          "width": 400,
+          "height": 44.5,
+          "top": 798,
+          "right": 520,
+          "bottom": 842.5,
+          "left": 120
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 520,
+          "y": 798,
+          "width": 148,
+          "height": 44.5,
+          "top": 798,
+          "right": 668,
+          "bottom": 842.5,
+          "left": 520
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 668,
+          "y": 798,
+          "width": 108,
+          "height": 44.5,
+          "top": 798,
+          "right": 776,
+          "bottom": 842.5,
+          "left": 668
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 776,
+          "y": 798,
+          "width": 156,
+          "height": 44.5,
+          "top": 798,
+          "right": 932,
+          "bottom": 842.5,
+          "left": 776
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 932,
+          "y": 798,
+          "width": 108,
+          "height": 44.5,
+          "top": 798,
+          "right": 1040,
+          "bottom": 842.5,
+          "left": 932
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 234,
+          "y": 798,
+          "width": 148,
+          "height": 44.5,
+          "top": 798,
+          "right": 382,
+          "bottom": 842.5,
+          "left": 234
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1180,
+      "client": 374
+    },
+    "action": {
+      "x": 234,
+      "y": 842.5,
+      "width": 148,
+      "height": 72,
+      "top": 842.5,
+      "right": 382,
+      "bottom": 914.5,
+      "left": 234
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "midnight",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 2235,
+      "height": 476.5,
+      "top": 432,
+      "right": 2455,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 330,
+          "height": 44.5,
+          "top": 432,
+          "right": 606,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 606,
+          "y": 432,
+          "width": 200,
+          "height": 44.5,
+          "top": 432,
+          "right": 806,
+          "bottom": 476.5,
+          "left": 606
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 806,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1026,
+          "bottom": 476.5,
+          "left": 806
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 1026,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1246,
+          "bottom": 476.5,
+          "left": 1026
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1246,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 1376,
+          "bottom": 476.5,
+          "left": 1246
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1376,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1596,
+          "bottom": 476.5,
+          "left": 1376
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1596,
+          "y": 432,
+          "width": 100,
+          "height": 44.5,
+          "top": 432,
+          "right": 1696,
+          "bottom": 476.5,
+          "left": 1596
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1696,
+          "y": 432,
+          "width": 175,
+          "height": 44.5,
+          "top": 432,
+          "right": 1871,
+          "bottom": 476.5,
+          "left": 1696
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1871,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 2001,
+          "bottom": 476.5,
+          "left": 1871
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 2001,
+          "y": 432,
+          "width": 110,
+          "height": 44.5,
+          "top": 432,
+          "right": 2111,
+          "bottom": 476.5,
+          "left": 2001
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 2111,
+          "y": 432,
+          "width": 160,
+          "height": 44.5,
+          "top": 432,
+          "right": 2271,
+          "bottom": 476.5,
+          "left": 2111
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1076,
+          "y": 432,
+          "width": 184,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1076
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 1040
+    },
+    "action": {
+      "x": 1076,
+      "y": 476.5,
+      "width": 184,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1076
+    }
+  },
+  {
+    "name": "users",
+    "theme": "midnight",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1104,
+      "height": 476.5,
+      "top": 432,
+      "right": 1324,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 432,
+          "right": 532.96875,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 532.96875,
+          "y": 432,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 432,
+          "right": 659.734375,
+          "bottom": 476.5,
+          "left": 532.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 659.734375,
+          "y": 432,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 781.359375,
+          "bottom": 476.5,
+          "left": 659.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 781.359375,
+          "y": 432,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 873.859375,
+          "bottom": 476.5,
+          "left": 781.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 873.859375,
+          "y": 432,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1007.484375,
+          "bottom": 476.5,
+          "left": 873.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1007.484375,
+          "y": 432,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1147.953125,
+          "bottom": 476.5,
+          "left": 1007.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1083.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1083.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 1040
+    },
+    "action": {
+      "x": 1083.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1083.953125
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "midnight",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1104,
+      "height": 476.5,
+      "top": 432,
+      "right": 1324,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 432,
+          "right": 532.96875,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 532.96875,
+          "y": 432,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 432,
+          "right": 659.734375,
+          "bottom": 476.5,
+          "left": 532.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 659.734375,
+          "y": 432,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 781.359375,
+          "bottom": 476.5,
+          "left": 659.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 781.359375,
+          "y": 432,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 873.859375,
+          "bottom": 476.5,
+          "left": 781.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 873.859375,
+          "y": 432,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1007.484375,
+          "bottom": 476.5,
+          "left": 873.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1007.484375,
+          "y": 432,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1147.953125,
+          "bottom": 476.5,
+          "left": 1007.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1083.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1083.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 1040
+    },
+    "action": {
+      "x": 1083.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1083.953125
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "midnight",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1240,
+      "height": 476.5,
+      "top": 432,
+      "right": 1460,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 500.5,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 500.5,
+          "y": 432,
+          "width": 220.390625,
+          "height": 44.5,
+          "top": 432,
+          "right": 720.890625,
+          "bottom": 476.5,
+          "left": 500.5
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 720.890625,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 1001.390625,
+          "bottom": 476.5,
+          "left": 720.890625
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 1001.390625,
+          "y": 432,
+          "width": 200.359375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1201.75,
+          "bottom": 476.5,
+          "left": 1001.390625
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1201.75,
+          "y": 432,
+          "width": 110.1875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1311.9375,
+          "bottom": 476.5,
+          "left": 1201.75
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1111.9375,
+          "y": 432,
+          "width": 148.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1111.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1240,
+      "client": 1040
+    },
+    "action": {
+      "x": 1111.9375,
+      "y": 476.5,
+      "width": 148.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1111.9375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "midnight",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1120,
+      "height": 764.5,
+      "top": 432,
+      "right": 1340,
+      "bottom": 1196.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 292.640625,
+          "height": 44.5,
+          "top": 432,
+          "right": 512.640625,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 512.640625,
+          "y": 432,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 721.671875,
+          "bottom": 476.5,
+          "left": 512.640625
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 721.671875,
+          "y": 432,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 930.703125,
+          "bottom": 476.5,
+          "left": 721.671875
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 930.703125,
+          "y": 432,
+          "width": 114.953125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1045.65625,
+          "bottom": 476.5,
+          "left": 930.703125
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 1045.65625,
+          "y": 432,
+          "width": 146.3125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1191.96875,
+          "bottom": 476.5,
+          "left": 1045.65625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1111.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1111.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1120,
+      "client": 1040
+    },
+    "action": {
+      "x": 1111.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1111.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "midnight",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1180,
+      "height": 476.5,
+      "top": 432,
+      "right": 1400,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 112,
+          "height": 44.5,
+          "top": 432,
+          "right": 332,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 332,
+          "y": 432,
+          "width": 400,
+          "height": 44.5,
+          "top": 432,
+          "right": 732,
+          "bottom": 476.5,
+          "left": 332
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 732,
+          "y": 432,
+          "width": 148,
+          "height": 44.5,
+          "top": 432,
+          "right": 880,
+          "bottom": 476.5,
+          "left": 732
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 880,
+          "y": 432,
+          "width": 108,
+          "height": 44.5,
+          "top": 432,
+          "right": 988,
+          "bottom": 476.5,
+          "left": 880
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 988,
+          "y": 432,
+          "width": 156,
+          "height": 44.5,
+          "top": 432,
+          "right": 1144,
+          "bottom": 476.5,
+          "left": 988
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1144,
+          "y": 432,
+          "width": 108,
+          "height": 44.5,
+          "top": 432,
+          "right": 1252,
+          "bottom": 476.5,
+          "left": 1144
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1112,
+          "y": 432,
+          "width": 148,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1112
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1180,
+      "client": 1040
+    },
+    "action": {
+      "x": 1112,
+      "y": 476.5,
+      "width": 148,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1112
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "midnight",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 2235,
+      "height": 476.5,
+      "top": 432,
+      "right": 2455,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 330,
+          "height": 44.5,
+          "top": 432,
+          "right": 606,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 606,
+          "y": 432,
+          "width": 200,
+          "height": 44.5,
+          "top": 432,
+          "right": 806,
+          "bottom": 476.5,
+          "left": 606
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 806,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1026,
+          "bottom": 476.5,
+          "left": 806
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 1026,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1246,
+          "bottom": 476.5,
+          "left": 1026
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1246,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 1376,
+          "bottom": 476.5,
+          "left": 1246
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1376,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1596,
+          "bottom": 476.5,
+          "left": 1376
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1596,
+          "y": 432,
+          "width": 100,
+          "height": 44.5,
+          "top": 432,
+          "right": 1696,
+          "bottom": 476.5,
+          "left": 1596
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1696,
+          "y": 432,
+          "width": 175,
+          "height": 44.5,
+          "top": 432,
+          "right": 1871,
+          "bottom": 476.5,
+          "left": 1696
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1871,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 2001,
+          "bottom": 476.5,
+          "left": 1871
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 2001,
+          "y": 432,
+          "width": 110,
+          "height": 44.5,
+          "top": 432,
+          "right": 2111,
+          "bottom": 476.5,
+          "left": 2001
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 2111,
+          "y": 432,
+          "width": 160,
+          "height": 44.5,
+          "top": 432,
+          "right": 2271,
+          "bottom": 476.5,
+          "left": 2111
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1236,
+          "y": 432,
+          "width": 184,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1236
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 1200
+    },
+    "action": {
+      "x": 1236,
+      "y": 476.5,
+      "width": 184,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1236
+    }
+  },
+  {
+    "name": "users",
+    "theme": "midnight",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 476.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 285.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 561.25,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 561.25,
+          "y": 432,
+          "width": 140.71875,
+          "height": 44.5,
+          "top": 432,
+          "right": 701.96875,
+          "bottom": 476.5,
+          "left": 561.25
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 701.96875,
+          "y": 432,
+          "width": 135.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 836.984375,
+          "bottom": 476.5,
+          "left": 701.96875
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 836.984375,
+          "y": 432,
+          "width": 102.6875,
+          "height": 44.5,
+          "top": 432,
+          "right": 939.671875,
+          "bottom": 476.5,
+          "left": 836.984375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 939.671875,
+          "y": 432,
+          "width": 148.328125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1088,
+          "bottom": 476.5,
+          "left": 939.671875
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1088,
+          "y": 432,
+          "width": 155.9375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1243.9375,
+          "bottom": 476.5,
+          "left": 1088
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1243.9375,
+          "y": 432,
+          "width": 176.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1243.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1243.9375,
+      "y": 476.5,
+      "width": 176.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1243.9375
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "midnight",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 476.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 285.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 561.25,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 561.25,
+          "y": 432,
+          "width": 140.71875,
+          "height": 44.5,
+          "top": 432,
+          "right": 701.96875,
+          "bottom": 476.5,
+          "left": 561.25
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 701.96875,
+          "y": 432,
+          "width": 135.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 836.984375,
+          "bottom": 476.5,
+          "left": 701.96875
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 836.984375,
+          "y": 432,
+          "width": 102.6875,
+          "height": 44.5,
+          "top": 432,
+          "right": 939.671875,
+          "bottom": 476.5,
+          "left": 836.984375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 939.671875,
+          "y": 432,
+          "width": 148.328125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1088,
+          "bottom": 476.5,
+          "left": 939.671875
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1088,
+          "y": 432,
+          "width": 155.9375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1243.9375,
+          "bottom": 476.5,
+          "left": 1088
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1243.9375,
+          "y": 432,
+          "width": 176.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1243.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1243.9375,
+      "y": 476.5,
+      "width": 176.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1243.9375
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "midnight",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1240,
+      "height": 476.5,
+      "top": 432,
+      "right": 1460,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 500.5,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 500.5,
+          "y": 432,
+          "width": 220.390625,
+          "height": 44.5,
+          "top": 432,
+          "right": 720.890625,
+          "bottom": 476.5,
+          "left": 500.5
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 720.890625,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 1001.390625,
+          "bottom": 476.5,
+          "left": 720.890625
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 1001.390625,
+          "y": 432,
+          "width": 200.359375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1201.75,
+          "bottom": 476.5,
+          "left": 1001.390625
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1201.75,
+          "y": 432,
+          "width": 110.1875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1311.9375,
+          "bottom": 476.5,
+          "left": 1201.75
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1271.9375,
+          "y": 432,
+          "width": 148.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1271.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1240,
+      "client": 1200
+    },
+    "action": {
+      "x": 1271.9375,
+      "y": 476.5,
+      "width": 148.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1271.9375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "midnight",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 764.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 1196.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 316.71875,
+          "height": 44.5,
+          "top": 432,
+          "right": 536.71875,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 536.71875,
+          "y": 432,
+          "width": 226.234375,
+          "height": 44.5,
+          "top": 432,
+          "right": 762.953125,
+          "bottom": 476.5,
+          "left": 536.71875
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 762.953125,
+          "y": 432,
+          "width": 226.234375,
+          "height": 44.5,
+          "top": 432,
+          "right": 989.1875,
+          "bottom": 476.5,
+          "left": 762.953125
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 989.1875,
+          "y": 432,
+          "width": 124.421875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1113.609375,
+          "bottom": 476.5,
+          "left": 989.1875
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 1113.609375,
+          "y": 432,
+          "width": 158.359375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1271.96875,
+          "bottom": 476.5,
+          "left": 1113.609375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1271.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1271.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1271.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1271.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "midnight",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 476.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 114.15625,
+          "height": 44.5,
+          "top": 432,
+          "right": 334.15625,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 334.15625,
+          "y": 432,
+          "width": 407.765625,
+          "height": 44.5,
+          "top": 432,
+          "right": 741.921875,
+          "bottom": 476.5,
+          "left": 334.15625
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 741.921875,
+          "y": 432,
+          "width": 150.859375,
+          "height": 44.5,
+          "top": 432,
+          "right": 892.78125,
+          "bottom": 476.5,
+          "left": 741.921875
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 892.78125,
+          "y": 432,
+          "width": 110.078125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1002.859375,
+          "bottom": 476.5,
+          "left": 892.78125
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 1002.859375,
+          "y": 432,
+          "width": 159.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1161.875,
+          "bottom": 476.5,
+          "left": 1002.859375
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1161.875,
+          "y": 432,
+          "width": 110.078125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1271.953125,
+          "bottom": 476.5,
+          "left": 1161.875
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1271.953125,
+          "y": 432,
+          "width": 148.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1271.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1271.953125,
+      "y": 476.5,
+      "width": 148.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1271.953125
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "midnight",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 2235,
+      "height": 476.5,
+      "top": 432,
+      "right": 2495,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 316,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 316,
+          "y": 432,
+          "width": 330,
+          "height": 44.5,
+          "top": 432,
+          "right": 646,
+          "bottom": 476.5,
+          "left": 316
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 646,
+          "y": 432,
+          "width": 200,
+          "height": 44.5,
+          "top": 432,
+          "right": 846,
+          "bottom": 476.5,
+          "left": 646
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 846,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1066,
+          "bottom": 476.5,
+          "left": 846
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 1066,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1286,
+          "bottom": 476.5,
+          "left": 1066
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1286,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 1416,
+          "bottom": 476.5,
+          "left": 1286
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1416,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1636,
+          "bottom": 476.5,
+          "left": 1416
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1636,
+          "y": 432,
+          "width": 100,
+          "height": 44.5,
+          "top": 432,
+          "right": 1736,
+          "bottom": 476.5,
+          "left": 1636
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1736,
+          "y": 432,
+          "width": 175,
+          "height": 44.5,
+          "top": 432,
+          "right": 1911,
+          "bottom": 476.5,
+          "left": 1736
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1911,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 2041,
+          "bottom": 476.5,
+          "left": 1911
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 2041,
+          "y": 432,
+          "width": 110,
+          "height": 44.5,
+          "top": 432,
+          "right": 2151,
+          "bottom": 476.5,
+          "left": 2041
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 2151,
+          "y": 432,
+          "width": 160,
+          "height": 44.5,
+          "top": 432,
+          "right": 2311,
+          "bottom": 476.5,
+          "left": 2151
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1676,
+          "y": 432,
+          "width": 184,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1676
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 1600
+    },
+    "action": {
+      "x": 1676,
+      "y": 476.5,
+      "width": 184,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1676
+    }
+  },
+  {
+    "name": "users",
+    "theme": "midnight",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 316,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 316,
+          "y": 432,
+          "width": 403.140625,
+          "height": 44.5,
+          "top": 432,
+          "right": 719.140625,
+          "bottom": 476.5,
+          "left": 316
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 719.140625,
+          "y": 432,
+          "width": 198.875,
+          "height": 44.5,
+          "top": 432,
+          "right": 918.015625,
+          "bottom": 476.5,
+          "left": 719.140625
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 918.015625,
+          "y": 432,
+          "width": 190.8125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1108.828125,
+          "bottom": 476.5,
+          "left": 918.015625
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1108.828125,
+          "y": 432,
+          "width": 145.125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1253.953125,
+          "bottom": 476.5,
+          "left": 1108.828125
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 1253.953125,
+          "y": 432,
+          "width": 209.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1463.578125,
+          "bottom": 476.5,
+          "left": 1253.953125
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1463.578125,
+          "y": 432,
+          "width": 220.375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1683.953125,
+          "bottom": 476.5,
+          "left": 1463.578125
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1683.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1683.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1683.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1683.953125
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "midnight",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 316,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 316,
+          "y": 432,
+          "width": 403.140625,
+          "height": 44.5,
+          "top": 432,
+          "right": 719.140625,
+          "bottom": 476.5,
+          "left": 316
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 719.140625,
+          "y": 432,
+          "width": 198.875,
+          "height": 44.5,
+          "top": 432,
+          "right": 918.015625,
+          "bottom": 476.5,
+          "left": 719.140625
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 918.015625,
+          "y": 432,
+          "width": 190.8125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1108.828125,
+          "bottom": 476.5,
+          "left": 918.015625
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1108.828125,
+          "y": 432,
+          "width": 145.125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1253.953125,
+          "bottom": 476.5,
+          "left": 1108.828125
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 1253.953125,
+          "y": 432,
+          "width": 209.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1463.578125,
+          "bottom": 476.5,
+          "left": 1253.953125
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1463.578125,
+          "y": 432,
+          "width": 220.375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1683.953125,
+          "bottom": 476.5,
+          "left": 1463.578125
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1683.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1683.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1683.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1683.953125
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "midnight",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 372.984375,
+          "height": 44.5,
+          "top": 432,
+          "right": 632.984375,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 632.984375,
+          "y": 432,
+          "width": 293.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 926.046875,
+          "bottom": 476.5,
+          "left": 632.984375
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 926.046875,
+          "y": 432,
+          "width": 372.984375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1299.03125,
+          "bottom": 476.5,
+          "left": 926.046875
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 1299.03125,
+          "y": 432,
+          "width": 266.421875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1565.453125,
+          "bottom": 476.5,
+          "left": 1299.03125
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1565.453125,
+          "y": 432,
+          "width": 146.53125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1711.984375,
+          "bottom": 476.5,
+          "left": 1565.453125
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1711.984375,
+          "y": 432,
+          "width": 148.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1711.984375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1711.984375,
+      "y": 476.5,
+      "width": 148.015625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1711.984375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "midnight",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 764.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 1196.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 437.15625,
+          "height": 44.5,
+          "top": 432,
+          "right": 697.15625,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 697.15625,
+          "y": 432,
+          "width": 312.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 1009.40625,
+          "bottom": 476.5,
+          "left": 697.15625
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 1009.40625,
+          "y": 432,
+          "width": 312.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 1321.65625,
+          "bottom": 476.5,
+          "left": 1009.40625
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 1321.65625,
+          "y": 432,
+          "width": 171.734375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1493.390625,
+          "bottom": 476.5,
+          "left": 1321.65625
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 1493.390625,
+          "y": 432,
+          "width": 218.578125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1711.96875,
+          "bottom": 476.5,
+          "left": 1493.390625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1711.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1711.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1711.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1711.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "midnight",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 157.578125,
+          "height": 44.5,
+          "top": 432,
+          "right": 417.578125,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 417.578125,
+          "y": 432,
+          "width": 562.78125,
+          "height": 44.5,
+          "top": 432,
+          "right": 980.359375,
+          "bottom": 476.5,
+          "left": 417.578125
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 980.359375,
+          "y": 432,
+          "width": 208.21875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1188.578125,
+          "bottom": 476.5,
+          "left": 980.359375
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 1188.578125,
+          "y": 432,
+          "width": 151.953125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1340.53125,
+          "bottom": 476.5,
+          "left": 1188.578125
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 1340.53125,
+          "y": 432,
+          "width": 219.484375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1560.015625,
+          "bottom": 476.5,
+          "left": 1340.53125
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1560.015625,
+          "y": 432,
+          "width": 151.953125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1711.96875,
+          "bottom": 476.5,
+          "left": 1560.015625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1711.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1711.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1711.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1711.96875
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "dawn",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 911,
+      "width": 2235,
+      "height": 476.5,
+      "top": 911,
+      "right": 2243,
+      "bottom": 1387.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 8,
+          "y": 911,
+          "width": 56,
+          "height": 44.5,
+          "top": 911,
+          "right": 64,
+          "bottom": 955.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 64,
+          "y": 911,
+          "width": 330,
+          "height": 44.5,
+          "top": 911,
+          "right": 394,
+          "bottom": 955.5,
+          "left": 64
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 394,
+          "y": 911,
+          "width": 200,
+          "height": 44.5,
+          "top": 911,
+          "right": 594,
+          "bottom": 955.5,
+          "left": 394
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 594,
+          "y": 911,
+          "width": 220,
+          "height": 44.5,
+          "top": 911,
+          "right": 814,
+          "bottom": 955.5,
+          "left": 594
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 814,
+          "y": 911,
+          "width": 220,
+          "height": 44.5,
+          "top": 911,
+          "right": 1034,
+          "bottom": 955.5,
+          "left": 814
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1034,
+          "y": 911,
+          "width": 130,
+          "height": 44.5,
+          "top": 911,
+          "right": 1164,
+          "bottom": 955.5,
+          "left": 1034
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1164,
+          "y": 911,
+          "width": 220,
+          "height": 44.5,
+          "top": 911,
+          "right": 1384,
+          "bottom": 955.5,
+          "left": 1164
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1384,
+          "y": 911,
+          "width": 100,
+          "height": 44.5,
+          "top": 911,
+          "right": 1484,
+          "bottom": 955.5,
+          "left": 1384
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1484,
+          "y": 911,
+          "width": 175,
+          "height": 44.5,
+          "top": 911,
+          "right": 1659,
+          "bottom": 955.5,
+          "left": 1484
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1659,
+          "y": 911,
+          "width": 130,
+          "height": 44.5,
+          "top": 911,
+          "right": 1789,
+          "bottom": 955.5,
+          "left": 1659
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 1789,
+          "y": 911,
+          "width": 110,
+          "height": 44.5,
+          "top": 911,
+          "right": 1899,
+          "bottom": 955.5,
+          "left": 1789
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 1899,
+          "y": 911,
+          "width": 160,
+          "height": 44.5,
+          "top": 911,
+          "right": 2059,
+          "bottom": 955.5,
+          "left": 1899
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 198,
+          "y": 911,
+          "width": 184,
+          "height": 44.5,
+          "top": 911,
+          "right": 382,
+          "bottom": 955.5,
+          "left": 198
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 374
+    },
+    "action": {
+      "x": 198,
+      "y": 955.5,
+      "width": 184,
+      "height": 72,
+      "top": 955.5,
+      "right": 382,
+      "bottom": 1027.5,
+      "left": 198
+    }
+  },
+  {
+    "name": "users",
+    "theme": "dawn",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 798,
+      "width": 1104,
+      "height": 572.5,
+      "top": 798,
+      "right": 1112,
+      "bottom": 1370.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 8,
+          "y": 798,
+          "width": 56,
+          "height": 44.5,
+          "top": 798,
+          "right": 64,
+          "bottom": 842.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 64,
+          "y": 798,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 798,
+          "right": 320.96875,
+          "bottom": 842.5,
+          "left": 64
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 320.96875,
+          "y": 798,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 798,
+          "right": 447.734375,
+          "bottom": 842.5,
+          "left": 320.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 447.734375,
+          "y": 798,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 569.359375,
+          "bottom": 842.5,
+          "left": 447.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 569.359375,
+          "y": 798,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 798,
+          "right": 661.859375,
+          "bottom": 842.5,
+          "left": 569.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 661.859375,
+          "y": 798,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 795.484375,
+          "bottom": 842.5,
+          "left": 661.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 795.484375,
+          "y": 798,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 798,
+          "right": 935.953125,
+          "bottom": 842.5,
+          "left": 795.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 205.953125,
+          "y": 798,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 798,
+          "right": 382,
+          "bottom": 842.5,
+          "left": 205.953125
+        }
+      }
+    ],
+    "rows": [
+      88,
+      88,
+      88,
+      88,
+      88,
+      88
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 374
+    },
+    "action": {
+      "x": 205.953125,
+      "y": 842.5,
+      "width": 176.046875,
+      "height": 88,
+      "top": 842.5,
+      "right": 382,
+      "bottom": 930.5,
+      "left": 205.953125
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "dawn",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 798,
+      "width": 1104,
+      "height": 572.5,
+      "top": 798,
+      "right": 1112,
+      "bottom": 1370.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 8,
+          "y": 798,
+          "width": 56,
+          "height": 44.5,
+          "top": 798,
+          "right": 64,
+          "bottom": 842.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 64,
+          "y": 798,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 798,
+          "right": 320.96875,
+          "bottom": 842.5,
+          "left": 64
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 320.96875,
+          "y": 798,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 798,
+          "right": 447.734375,
+          "bottom": 842.5,
+          "left": 320.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 447.734375,
+          "y": 798,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 569.359375,
+          "bottom": 842.5,
+          "left": 447.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 569.359375,
+          "y": 798,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 798,
+          "right": 661.859375,
+          "bottom": 842.5,
+          "left": 569.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 661.859375,
+          "y": 798,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 798,
+          "right": 795.484375,
+          "bottom": 842.5,
+          "left": 661.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 795.484375,
+          "y": 798,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 798,
+          "right": 935.953125,
+          "bottom": 842.5,
+          "left": 795.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 205.953125,
+          "y": 798,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 798,
+          "right": 382,
+          "bottom": 842.5,
+          "left": 205.953125
+        }
+      }
+    ],
+    "rows": [
+      88,
+      88,
+      88,
+      88,
+      88,
+      88
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 374
+    },
+    "action": {
+      "x": 205.953125,
+      "y": 842.5,
+      "width": 176.046875,
+      "height": 88,
+      "top": 842.5,
+      "right": 382,
+      "bottom": 930.5,
+      "left": 205.953125
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "dawn",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 852,
+      "width": 1240,
+      "height": 476.5,
+      "top": 852,
+      "right": 1248,
+      "bottom": 1328.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 8,
+          "y": 852,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 852,
+          "right": 288.5,
+          "bottom": 896.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 288.5,
+          "y": 852,
+          "width": 220.390625,
+          "height": 44.5,
+          "top": 852,
+          "right": 508.890625,
+          "bottom": 896.5,
+          "left": 288.5
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 508.890625,
+          "y": 852,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 852,
+          "right": 789.390625,
+          "bottom": 896.5,
+          "left": 508.890625
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 789.390625,
+          "y": 852,
+          "width": 200.359375,
+          "height": 44.5,
+          "top": 852,
+          "right": 989.75,
+          "bottom": 896.5,
+          "left": 789.390625
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 989.75,
+          "y": 852,
+          "width": 110.1875,
+          "height": 44.5,
+          "top": 852,
+          "right": 1099.9375,
+          "bottom": 896.5,
+          "left": 989.75
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 233.9375,
+          "y": 852,
+          "width": 148.0625,
+          "height": 44.5,
+          "top": 852,
+          "right": 382,
+          "bottom": 896.5,
+          "left": 233.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1240,
+      "client": 374
+    },
+    "action": {
+      "x": 233.9375,
+      "y": 896.5,
+      "width": 148.0625,
+      "height": 72,
+      "top": 896.5,
+      "right": 382,
+      "bottom": 968.5,
+      "left": 233.9375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "dawn",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 852,
+      "width": 1120,
+      "height": 764.5,
+      "top": 852,
+      "right": 1128,
+      "bottom": 1616.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 8,
+          "y": 852,
+          "width": 292.640625,
+          "height": 44.5,
+          "top": 852,
+          "right": 300.640625,
+          "bottom": 896.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 300.640625,
+          "y": 852,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 852,
+          "right": 509.671875,
+          "bottom": 896.5,
+          "left": 300.640625
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 509.671875,
+          "y": 852,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 852,
+          "right": 718.703125,
+          "bottom": 896.5,
+          "left": 509.671875
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 718.703125,
+          "y": 852,
+          "width": 114.953125,
+          "height": 44.5,
+          "top": 852,
+          "right": 833.65625,
+          "bottom": 896.5,
+          "left": 718.703125
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 833.65625,
+          "y": 852,
+          "width": 146.3125,
+          "height": 44.5,
+          "top": 852,
+          "right": 979.96875,
+          "bottom": 896.5,
+          "left": 833.65625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 233.96875,
+          "y": 852,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 852,
+          "right": 382,
+          "bottom": 896.5,
+          "left": 233.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1120,
+      "client": 374
+    },
+    "action": {
+      "x": 233.96875,
+      "y": 896.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 896.5,
+      "right": 382,
+      "bottom": 968.5,
+      "left": 233.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "dawn",
+    "width": 390,
+    "table": {
+      "x": 8,
+      "y": 798,
+      "width": 1180,
+      "height": 476.5,
+      "top": 798,
+      "right": 1188,
+      "bottom": 1274.5,
+      "left": 8
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 8,
+          "y": 798,
+          "width": 112,
+          "height": 44.5,
+          "top": 798,
+          "right": 120,
+          "bottom": 842.5,
+          "left": 8
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 120,
+          "y": 798,
+          "width": 400,
+          "height": 44.5,
+          "top": 798,
+          "right": 520,
+          "bottom": 842.5,
+          "left": 120
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 520,
+          "y": 798,
+          "width": 148,
+          "height": 44.5,
+          "top": 798,
+          "right": 668,
+          "bottom": 842.5,
+          "left": 520
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 668,
+          "y": 798,
+          "width": 108,
+          "height": 44.5,
+          "top": 798,
+          "right": 776,
+          "bottom": 842.5,
+          "left": 668
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 776,
+          "y": 798,
+          "width": 156,
+          "height": 44.5,
+          "top": 798,
+          "right": 932,
+          "bottom": 842.5,
+          "left": 776
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 932,
+          "y": 798,
+          "width": 108,
+          "height": 44.5,
+          "top": 798,
+          "right": 1040,
+          "bottom": 842.5,
+          "left": 932
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 234,
+          "y": 798,
+          "width": 148,
+          "height": 44.5,
+          "top": 798,
+          "right": 382,
+          "bottom": 842.5,
+          "left": 234
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1180,
+      "client": 374
+    },
+    "action": {
+      "x": 234,
+      "y": 842.5,
+      "width": 148,
+      "height": 72,
+      "top": 842.5,
+      "right": 382,
+      "bottom": 914.5,
+      "left": 234
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "dawn",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 2235,
+      "height": 476.5,
+      "top": 432,
+      "right": 2455,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 330,
+          "height": 44.5,
+          "top": 432,
+          "right": 606,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 606,
+          "y": 432,
+          "width": 200,
+          "height": 44.5,
+          "top": 432,
+          "right": 806,
+          "bottom": 476.5,
+          "left": 606
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 806,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1026,
+          "bottom": 476.5,
+          "left": 806
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 1026,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1246,
+          "bottom": 476.5,
+          "left": 1026
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1246,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 1376,
+          "bottom": 476.5,
+          "left": 1246
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1376,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1596,
+          "bottom": 476.5,
+          "left": 1376
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1596,
+          "y": 432,
+          "width": 100,
+          "height": 44.5,
+          "top": 432,
+          "right": 1696,
+          "bottom": 476.5,
+          "left": 1596
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1696,
+          "y": 432,
+          "width": 175,
+          "height": 44.5,
+          "top": 432,
+          "right": 1871,
+          "bottom": 476.5,
+          "left": 1696
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1871,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 2001,
+          "bottom": 476.5,
+          "left": 1871
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 2001,
+          "y": 432,
+          "width": 110,
+          "height": 44.5,
+          "top": 432,
+          "right": 2111,
+          "bottom": 476.5,
+          "left": 2001
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 2111,
+          "y": 432,
+          "width": 160,
+          "height": 44.5,
+          "top": 432,
+          "right": 2271,
+          "bottom": 476.5,
+          "left": 2111
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1076,
+          "y": 432,
+          "width": 184,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1076
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 1040
+    },
+    "action": {
+      "x": 1076,
+      "y": 476.5,
+      "width": 184,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1076
+    }
+  },
+  {
+    "name": "users",
+    "theme": "dawn",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1104,
+      "height": 476.5,
+      "top": 432,
+      "right": 1324,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 432,
+          "right": 532.96875,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 532.96875,
+          "y": 432,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 432,
+          "right": 659.734375,
+          "bottom": 476.5,
+          "left": 532.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 659.734375,
+          "y": 432,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 781.359375,
+          "bottom": 476.5,
+          "left": 659.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 781.359375,
+          "y": 432,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 873.859375,
+          "bottom": 476.5,
+          "left": 781.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 873.859375,
+          "y": 432,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1007.484375,
+          "bottom": 476.5,
+          "left": 873.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1007.484375,
+          "y": 432,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1147.953125,
+          "bottom": 476.5,
+          "left": 1007.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1083.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1083.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 1040
+    },
+    "action": {
+      "x": 1083.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1083.953125
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "dawn",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1104,
+      "height": 476.5,
+      "top": 432,
+      "right": 1324,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 256.96875,
+          "height": 44.5,
+          "top": 432,
+          "right": 532.96875,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 532.96875,
+          "y": 432,
+          "width": 126.765625,
+          "height": 44.5,
+          "top": 432,
+          "right": 659.734375,
+          "bottom": 476.5,
+          "left": 532.96875
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 659.734375,
+          "y": 432,
+          "width": 121.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 781.359375,
+          "bottom": 476.5,
+          "left": 659.734375
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 781.359375,
+          "y": 432,
+          "width": 92.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 873.859375,
+          "bottom": 476.5,
+          "left": 781.359375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 873.859375,
+          "y": 432,
+          "width": 133.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1007.484375,
+          "bottom": 476.5,
+          "left": 873.859375
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1007.484375,
+          "y": 432,
+          "width": 140.46875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1147.953125,
+          "bottom": 476.5,
+          "left": 1007.484375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1083.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1083.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1104,
+      "client": 1040
+    },
+    "action": {
+      "x": 1083.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1083.953125
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "dawn",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1240,
+      "height": 476.5,
+      "top": 432,
+      "right": 1460,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 500.5,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 500.5,
+          "y": 432,
+          "width": 220.390625,
+          "height": 44.5,
+          "top": 432,
+          "right": 720.890625,
+          "bottom": 476.5,
+          "left": 500.5
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 720.890625,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 1001.390625,
+          "bottom": 476.5,
+          "left": 720.890625
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 1001.390625,
+          "y": 432,
+          "width": 200.359375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1201.75,
+          "bottom": 476.5,
+          "left": 1001.390625
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1201.75,
+          "y": 432,
+          "width": 110.1875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1311.9375,
+          "bottom": 476.5,
+          "left": 1201.75
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1111.9375,
+          "y": 432,
+          "width": 148.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1111.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1240,
+      "client": 1040
+    },
+    "action": {
+      "x": 1111.9375,
+      "y": 476.5,
+      "width": 148.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1111.9375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "dawn",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1120,
+      "height": 764.5,
+      "top": 432,
+      "right": 1340,
+      "bottom": 1196.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 292.640625,
+          "height": 44.5,
+          "top": 432,
+          "right": 512.640625,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 512.640625,
+          "y": 432,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 721.671875,
+          "bottom": 476.5,
+          "left": 512.640625
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 721.671875,
+          "y": 432,
+          "width": 209.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 930.703125,
+          "bottom": 476.5,
+          "left": 721.671875
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 930.703125,
+          "y": 432,
+          "width": 114.953125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1045.65625,
+          "bottom": 476.5,
+          "left": 930.703125
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 1045.65625,
+          "y": 432,
+          "width": 146.3125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1191.96875,
+          "bottom": 476.5,
+          "left": 1045.65625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1111.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1111.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1120,
+      "client": 1040
+    },
+    "action": {
+      "x": 1111.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1111.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "dawn",
+    "width": 1280,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1180,
+      "height": 476.5,
+      "top": 432,
+      "right": 1400,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 112,
+          "height": 44.5,
+          "top": 432,
+          "right": 332,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 332,
+          "y": 432,
+          "width": 400,
+          "height": 44.5,
+          "top": 432,
+          "right": 732,
+          "bottom": 476.5,
+          "left": 332
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 732,
+          "y": 432,
+          "width": 148,
+          "height": 44.5,
+          "top": 432,
+          "right": 880,
+          "bottom": 476.5,
+          "left": 732
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 880,
+          "y": 432,
+          "width": 108,
+          "height": 44.5,
+          "top": 432,
+          "right": 988,
+          "bottom": 476.5,
+          "left": 880
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 988,
+          "y": 432,
+          "width": 156,
+          "height": 44.5,
+          "top": 432,
+          "right": 1144,
+          "bottom": 476.5,
+          "left": 988
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1144,
+          "y": 432,
+          "width": 108,
+          "height": 44.5,
+          "top": 432,
+          "right": 1252,
+          "bottom": 476.5,
+          "left": 1144
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1112,
+          "y": 432,
+          "width": 148,
+          "height": 44.5,
+          "top": 432,
+          "right": 1260,
+          "bottom": 476.5,
+          "left": 1112
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1180,
+      "client": 1040
+    },
+    "action": {
+      "x": 1112,
+      "y": 476.5,
+      "width": 148,
+      "height": 72,
+      "top": 476.5,
+      "right": 1260,
+      "bottom": 548.5,
+      "left": 1112
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "dawn",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 2235,
+      "height": 476.5,
+      "top": 432,
+      "right": 2455,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 330,
+          "height": 44.5,
+          "top": 432,
+          "right": 606,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 606,
+          "y": 432,
+          "width": 200,
+          "height": 44.5,
+          "top": 432,
+          "right": 806,
+          "bottom": 476.5,
+          "left": 606
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 806,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1026,
+          "bottom": 476.5,
+          "left": 806
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 1026,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1246,
+          "bottom": 476.5,
+          "left": 1026
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1246,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 1376,
+          "bottom": 476.5,
+          "left": 1246
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1376,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1596,
+          "bottom": 476.5,
+          "left": 1376
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1596,
+          "y": 432,
+          "width": 100,
+          "height": 44.5,
+          "top": 432,
+          "right": 1696,
+          "bottom": 476.5,
+          "left": 1596
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1696,
+          "y": 432,
+          "width": 175,
+          "height": 44.5,
+          "top": 432,
+          "right": 1871,
+          "bottom": 476.5,
+          "left": 1696
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1871,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 2001,
+          "bottom": 476.5,
+          "left": 1871
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 2001,
+          "y": 432,
+          "width": 110,
+          "height": 44.5,
+          "top": 432,
+          "right": 2111,
+          "bottom": 476.5,
+          "left": 2001
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 2111,
+          "y": 432,
+          "width": 160,
+          "height": 44.5,
+          "top": 432,
+          "right": 2271,
+          "bottom": 476.5,
+          "left": 2111
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1236,
+          "y": 432,
+          "width": 184,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1236
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 1200
+    },
+    "action": {
+      "x": 1236,
+      "y": 476.5,
+      "width": 184,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1236
+    }
+  },
+  {
+    "name": "users",
+    "theme": "dawn",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 476.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 285.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 561.25,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 561.25,
+          "y": 432,
+          "width": 140.71875,
+          "height": 44.5,
+          "top": 432,
+          "right": 701.96875,
+          "bottom": 476.5,
+          "left": 561.25
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 701.96875,
+          "y": 432,
+          "width": 135.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 836.984375,
+          "bottom": 476.5,
+          "left": 701.96875
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 836.984375,
+          "y": 432,
+          "width": 102.6875,
+          "height": 44.5,
+          "top": 432,
+          "right": 939.671875,
+          "bottom": 476.5,
+          "left": 836.984375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 939.671875,
+          "y": 432,
+          "width": 148.328125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1088,
+          "bottom": 476.5,
+          "left": 939.671875
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1088,
+          "y": 432,
+          "width": 155.9375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1243.9375,
+          "bottom": 476.5,
+          "left": 1088
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1243.9375,
+          "y": 432,
+          "width": 176.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1243.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1243.9375,
+      "y": 476.5,
+      "width": 176.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1243.9375
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "dawn",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 476.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 276,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 276,
+          "y": 432,
+          "width": 285.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 561.25,
+          "bottom": 476.5,
+          "left": 276
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 561.25,
+          "y": 432,
+          "width": 140.71875,
+          "height": 44.5,
+          "top": 432,
+          "right": 701.96875,
+          "bottom": 476.5,
+          "left": 561.25
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 701.96875,
+          "y": 432,
+          "width": 135.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 836.984375,
+          "bottom": 476.5,
+          "left": 701.96875
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 836.984375,
+          "y": 432,
+          "width": 102.6875,
+          "height": 44.5,
+          "top": 432,
+          "right": 939.671875,
+          "bottom": 476.5,
+          "left": 836.984375
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 939.671875,
+          "y": 432,
+          "width": 148.328125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1088,
+          "bottom": 476.5,
+          "left": 939.671875
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1088,
+          "y": 432,
+          "width": 155.9375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1243.9375,
+          "bottom": 476.5,
+          "left": 1088
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1243.9375,
+          "y": 432,
+          "width": 176.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1243.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1243.9375,
+      "y": 476.5,
+      "width": 176.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1243.9375
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "dawn",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1240,
+      "height": 476.5,
+      "top": 432,
+      "right": 1460,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 500.5,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 500.5,
+          "y": 432,
+          "width": 220.390625,
+          "height": 44.5,
+          "top": 432,
+          "right": 720.890625,
+          "bottom": 476.5,
+          "left": 500.5
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 720.890625,
+          "y": 432,
+          "width": 280.5,
+          "height": 44.5,
+          "top": 432,
+          "right": 1001.390625,
+          "bottom": 476.5,
+          "left": 720.890625
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 1001.390625,
+          "y": 432,
+          "width": 200.359375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1201.75,
+          "bottom": 476.5,
+          "left": 1001.390625
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1201.75,
+          "y": 432,
+          "width": 110.1875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1311.9375,
+          "bottom": 476.5,
+          "left": 1201.75
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1271.9375,
+          "y": 432,
+          "width": 148.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1271.9375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1240,
+      "client": 1200
+    },
+    "action": {
+      "x": 1271.9375,
+      "y": 476.5,
+      "width": 148.0625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1271.9375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "dawn",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 764.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 1196.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 316.71875,
+          "height": 44.5,
+          "top": 432,
+          "right": 536.71875,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 536.71875,
+          "y": 432,
+          "width": 226.234375,
+          "height": 44.5,
+          "top": 432,
+          "right": 762.953125,
+          "bottom": 476.5,
+          "left": 536.71875
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 762.953125,
+          "y": 432,
+          "width": 226.234375,
+          "height": 44.5,
+          "top": 432,
+          "right": 989.1875,
+          "bottom": 476.5,
+          "left": 762.953125
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 989.1875,
+          "y": 432,
+          "width": 124.421875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1113.609375,
+          "bottom": 476.5,
+          "left": 989.1875
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 1113.609375,
+          "y": 432,
+          "width": 158.359375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1271.96875,
+          "bottom": 476.5,
+          "left": 1113.609375
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1271.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1271.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1271.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1271.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "dawn",
+    "width": 1440,
+    "table": {
+      "x": 220,
+      "y": 432,
+      "width": 1200,
+      "height": 476.5,
+      "top": 432,
+      "right": 1420,
+      "bottom": 908.5,
+      "left": 220
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 220,
+          "y": 432,
+          "width": 114.15625,
+          "height": 44.5,
+          "top": 432,
+          "right": 334.15625,
+          "bottom": 476.5,
+          "left": 220
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 334.15625,
+          "y": 432,
+          "width": 407.765625,
+          "height": 44.5,
+          "top": 432,
+          "right": 741.921875,
+          "bottom": 476.5,
+          "left": 334.15625
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 741.921875,
+          "y": 432,
+          "width": 150.859375,
+          "height": 44.5,
+          "top": 432,
+          "right": 892.78125,
+          "bottom": 476.5,
+          "left": 741.921875
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 892.78125,
+          "y": 432,
+          "width": 110.078125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1002.859375,
+          "bottom": 476.5,
+          "left": 892.78125
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 1002.859375,
+          "y": 432,
+          "width": 159.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1161.875,
+          "bottom": 476.5,
+          "left": 1002.859375
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1161.875,
+          "y": 432,
+          "width": 110.078125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1271.953125,
+          "bottom": 476.5,
+          "left": 1161.875
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1271.953125,
+          "y": 432,
+          "width": 148.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1420,
+          "bottom": 476.5,
+          "left": 1271.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1200,
+      "client": 1200
+    },
+    "action": {
+      "x": 1271.953125,
+      "y": 476.5,
+      "width": 148.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1420,
+      "bottom": 548.5,
+      "left": 1271.953125
+    }
+  },
+  {
+    "name": "nas",
+    "theme": "dawn",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 2235,
+      "height": 476.5,
+      "top": 432,
+      "right": 2495,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 316,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Identity",
+        "box": {
+          "x": 316,
+          "y": 432,
+          "width": 330,
+          "height": 44.5,
+          "top": 432,
+          "right": 646,
+          "bottom": 476.5,
+          "left": 316
+        }
+      },
+      {
+        "text": "IP Address",
+        "box": {
+          "x": 646,
+          "y": 432,
+          "width": 200,
+          "height": 44.5,
+          "top": 432,
+          "right": 846,
+          "bottom": 476.5,
+          "left": 646
+        }
+      },
+      {
+        "text": "Device Info",
+        "box": {
+          "x": 846,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1066,
+          "bottom": 476.5,
+          "left": 846
+        }
+      },
+      {
+        "text": "Connectivity",
+        "box": {
+          "x": 1066,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1286,
+          "bottom": 476.5,
+          "left": 1066
+        }
+      },
+      {
+        "text": "Uptime",
+        "box": {
+          "x": 1286,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 1416,
+          "bottom": 476.5,
+          "left": 1286
+        }
+      },
+      {
+        "text": "Status & Telemetry",
+        "box": {
+          "x": 1416,
+          "y": 432,
+          "width": 220,
+          "height": 44.5,
+          "top": 432,
+          "right": 1636,
+          "bottom": 476.5,
+          "left": 1416
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1636,
+          "y": 432,
+          "width": 100,
+          "height": 44.5,
+          "top": 432,
+          "right": 1736,
+          "bottom": 476.5,
+          "left": 1636
+        }
+      },
+      {
+        "text": "Traffic (Rx / Tx)",
+        "box": {
+          "x": 1736,
+          "y": 432,
+          "width": 175,
+          "height": 44.5,
+          "top": 432,
+          "right": 1911,
+          "bottom": 476.5,
+          "left": 1736
+        }
+      },
+      {
+        "text": "Latency",
+        "box": {
+          "x": 1911,
+          "y": 432,
+          "width": 130,
+          "height": 44.5,
+          "top": 432,
+          "right": 2041,
+          "bottom": 476.5,
+          "left": 1911
+        }
+      },
+      {
+        "text": "CPU / Temp",
+        "box": {
+          "x": 2041,
+          "y": 432,
+          "width": 110,
+          "height": 44.5,
+          "top": 432,
+          "right": 2151,
+          "bottom": 476.5,
+          "left": 2041
+        }
+      },
+      {
+        "text": "Outage / SLA",
+        "box": {
+          "x": 2151,
+          "y": 432,
+          "width": 160,
+          "height": 44.5,
+          "top": 432,
+          "right": 2311,
+          "bottom": 476.5,
+          "left": 2151
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1676,
+          "y": 432,
+          "width": 184,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1676
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 2235,
+      "client": 1600
+    },
+    "action": {
+      "x": 1676,
+      "y": 476.5,
+      "width": 184,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1676
+    }
+  },
+  {
+    "name": "users",
+    "theme": "dawn",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 316,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 316,
+          "y": 432,
+          "width": 403.140625,
+          "height": 44.5,
+          "top": 432,
+          "right": 719.140625,
+          "bottom": 476.5,
+          "left": 316
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 719.140625,
+          "y": 432,
+          "width": 198.875,
+          "height": 44.5,
+          "top": 432,
+          "right": 918.015625,
+          "bottom": 476.5,
+          "left": 719.140625
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 918.015625,
+          "y": 432,
+          "width": 190.8125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1108.828125,
+          "bottom": 476.5,
+          "left": 918.015625
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1108.828125,
+          "y": 432,
+          "width": 145.125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1253.953125,
+          "bottom": 476.5,
+          "left": 1108.828125
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 1253.953125,
+          "y": 432,
+          "width": 209.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1463.578125,
+          "bottom": 476.5,
+          "left": 1253.953125
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1463.578125,
+          "y": 432,
+          "width": 220.375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1683.953125,
+          "bottom": 476.5,
+          "left": 1463.578125
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1683.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1683.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1683.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1683.953125
+    }
+  },
+  {
+    "name": "guests",
+    "theme": "dawn",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 56,
+          "height": 44.5,
+          "top": 432,
+          "right": 316,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Account",
+        "box": {
+          "x": 316,
+          "y": 432,
+          "width": 403.140625,
+          "height": 44.5,
+          "top": 432,
+          "right": 719.140625,
+          "bottom": 476.5,
+          "left": 316
+        }
+      },
+      {
+        "text": "Access groups",
+        "box": {
+          "x": 719.140625,
+          "y": 432,
+          "width": 198.875,
+          "height": 44.5,
+          "top": 432,
+          "right": 918.015625,
+          "bottom": 476.5,
+          "left": 719.140625
+        }
+      },
+      {
+        "text": "Authorization",
+        "box": {
+          "x": 918.015625,
+          "y": 432,
+          "width": 190.8125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1108.828125,
+          "bottom": 476.5,
+          "left": 918.015625
+        }
+      },
+      {
+        "text": "Sessions",
+        "box": {
+          "x": 1108.828125,
+          "y": 432,
+          "width": 145.125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1253.953125,
+          "bottom": 476.5,
+          "left": 1108.828125
+        }
+      },
+      {
+        "text": "Monthly usage",
+        "box": {
+          "x": 1253.953125,
+          "y": 432,
+          "width": 209.625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1463.578125,
+          "bottom": 476.5,
+          "left": 1253.953125
+        }
+      },
+      {
+        "text": "Created",
+        "box": {
+          "x": 1463.578125,
+          "y": 432,
+          "width": 220.375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1683.953125,
+          "bottom": 476.5,
+          "left": 1463.578125
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1683.953125,
+          "y": 432,
+          "width": 176.046875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1683.953125
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1683.953125,
+      "y": 476.5,
+      "width": 176.046875,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1683.953125
+    }
+  },
+  {
+    "name": "profiles",
+    "theme": "dawn",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "Profile",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 372.984375,
+          "height": 44.5,
+          "top": 432,
+          "right": 632.984375,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "QoS template",
+        "box": {
+          "x": 632.984375,
+          "y": 432,
+          "width": 293.0625,
+          "height": 44.5,
+          "top": 432,
+          "right": 926.046875,
+          "bottom": 476.5,
+          "left": 632.984375
+        }
+      },
+      {
+        "text": "Session policy",
+        "box": {
+          "x": 926.046875,
+          "y": 432,
+          "width": 372.984375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1299.03125,
+          "bottom": 476.5,
+          "left": 926.046875
+        }
+      },
+      {
+        "text": "Vendor attributes",
+        "box": {
+          "x": 1299.03125,
+          "y": 432,
+          "width": 266.421875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1565.453125,
+          "bottom": 476.5,
+          "left": 1299.03125
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1565.453125,
+          "y": 432,
+          "width": 146.53125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1711.984375,
+          "bottom": 476.5,
+          "left": 1565.453125
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1711.984375,
+          "y": 432,
+          "width": 148.015625,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1711.984375
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1711.984375,
+      "y": 476.5,
+      "width": 148.015625,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1711.984375
+    }
+  },
+  {
+    "name": "qos",
+    "theme": "dawn",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 764.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 1196.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "Template",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 437.15625,
+          "height": 44.5,
+          "top": 432,
+          "right": 697.15625,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Rate limits",
+        "box": {
+          "x": 697.15625,
+          "y": 432,
+          "width": 312.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 1009.40625,
+          "bottom": 476.5,
+          "left": 697.15625
+        }
+      },
+      {
+        "text": "Burst limits",
+        "box": {
+          "x": 1009.40625,
+          "y": 432,
+          "width": 312.25,
+          "height": 44.5,
+          "top": 432,
+          "right": 1321.65625,
+          "bottom": 476.5,
+          "left": 1009.40625
+        }
+      },
+      {
+        "text": "Priority",
+        "box": {
+          "x": 1321.65625,
+          "y": 432,
+          "width": 171.734375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1493.390625,
+          "bottom": 476.5,
+          "left": 1321.65625
+        }
+      },
+      {
+        "text": "Data cap",
+        "box": {
+          "x": 1493.390625,
+          "y": 432,
+          "width": 218.578125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1711.96875,
+          "bottom": 476.5,
+          "left": 1493.390625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1711.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1711.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1711.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1711.96875
+    }
+  },
+  {
+    "name": "policy",
+    "theme": "dawn",
+    "width": 1920,
+    "table": {
+      "x": 260,
+      "y": 432,
+      "width": 1600,
+      "height": 476.5,
+      "top": 432,
+      "right": 1860,
+      "bottom": 908.5,
+      "left": 260
+    },
+    "headers": [
+      {
+        "text": "Priority",
+        "box": {
+          "x": 260,
+          "y": 432,
+          "width": 157.578125,
+          "height": 44.5,
+          "top": 432,
+          "right": 417.578125,
+          "bottom": 476.5,
+          "left": 260
+        }
+      },
+      {
+        "text": "Rule",
+        "box": {
+          "x": 417.578125,
+          "y": 432,
+          "width": 562.78125,
+          "height": 44.5,
+          "top": 432,
+          "right": 980.359375,
+          "bottom": 476.5,
+          "left": 417.578125
+        }
+      },
+      {
+        "text": "Scope",
+        "box": {
+          "x": 980.359375,
+          "y": 432,
+          "width": 208.21875,
+          "height": 44.5,
+          "top": 432,
+          "right": 1188.578125,
+          "bottom": 476.5,
+          "left": 980.359375
+        }
+      },
+      {
+        "text": "Effect",
+        "box": {
+          "x": 1188.578125,
+          "y": 432,
+          "width": 151.953125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1340.53125,
+          "bottom": 476.5,
+          "left": 1188.578125
+        }
+      },
+      {
+        "text": "Recorded hits",
+        "box": {
+          "x": 1340.53125,
+          "y": 432,
+          "width": 219.484375,
+          "height": 44.5,
+          "top": 432,
+          "right": 1560.015625,
+          "bottom": 476.5,
+          "left": 1340.53125
+        }
+      },
+      {
+        "text": "Status",
+        "box": {
+          "x": 1560.015625,
+          "y": 432,
+          "width": 151.953125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1711.96875,
+          "bottom": 476.5,
+          "left": 1560.015625
+        }
+      },
+      {
+        "text": "Action",
+        "box": {
+          "x": 1711.96875,
+          "y": 432,
+          "width": 148.03125,
+          "height": 44.5,
+          "top": 432,
+          "right": 1860,
+          "bottom": 476.5,
+          "left": 1711.96875
+        }
+      }
+    ],
+    "rows": [
+      72,
+      72,
+      72,
+      72,
+      72,
+      72
+    ],
+    "scroll": {
+      "width": 1600,
+      "client": 1600
+    },
+    "action": {
+      "x": 1711.96875,
+      "y": 476.5,
+      "width": 148.03125,
+      "height": 72,
+      "top": 476.5,
+      "right": 1860,
+      "bottom": 548.5,
+      "left": 1711.96875
+    }
+  }
+]

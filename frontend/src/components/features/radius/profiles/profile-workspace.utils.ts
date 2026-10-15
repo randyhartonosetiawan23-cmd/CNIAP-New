@@ -1,6 +1,7 @@
 import type { RadiusProfile, RadiusProfileCreate, BandwidthProfile, BandwidthProfileCreate } from '@/types';
 import type { ProfileFilters } from './profile-management.types';
 import type { BandwidthFilters } from '../qos/bandwidth-inventory.types';
+import { formatOperationalNumber } from '@/lib/formatters';
 
 export const PROFILE_LIST_LIMIT = 10000;
 export function newProfileValues(): RadiusProfileCreate {
@@ -34,5 +35,5 @@ export function bandwidthValues(profile?: BandwidthProfile | null): BandwidthPro
     priority: profile?.priority ?? 8, upload_min_limit: profile?.upload_min_limit ?? null, download_min_limit: profile?.download_min_limit ?? null, max_data_mb: profile?.max_data_mb ?? null };
 }
 export function formatProfileRate(value: number | null | undefined): string {
-  return value == null || !Number.isFinite(value) ? 'Not recorded' : `${(value / 1000000).toLocaleString(undefined, { maximumFractionDigits: 3 })} Mbps`;
+  return value == null || !Number.isFinite(value) ? 'Not recorded' : `${formatOperationalNumber(value / 1000000, 3)} Mbps`;
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import type { Table } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from '@/lib/icons/carbon';
 import { cn } from '@/lib/utils';
+import { formatOperationalNumber } from '@/lib/formatters';
 
 export function sessionTableFooter<T>(table: Table<T>, { loaded, total, scope = 'records', onPageChange, onPageSizeChange, sizes = [10, 20, 50, 100], busy = false, allowPageJump = false, summary, hidePagination = false }: {
   loaded: number; total?: number; scope?: string; onPageChange?: (page: number) => void;
@@ -11,7 +12,7 @@ export function sessionTableFooter<T>(table: Table<T>, { loaded, total, scope = 
   const pages = Math.max(1, table.getPageCount());
   return <td colSpan={table.getVisibleFlatColumns().length} className="border-t border-border bg-surface-1 px-4 py-3">
     <div data-ui-contract="session-table-footer" className="flex flex-wrap items-center justify-between gap-3">
-      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{summary ?? <><strong className="text-foreground-secondary">{loaded.toLocaleString()}</strong> loaded {scope}{total != null ? ` · ${total.toLocaleString()} matching` : ''} · Page {page} of {pages}</>}</span>
+      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{summary ?? <><strong className="text-foreground-secondary">{formatOperationalNumber(loaded)}</strong> loaded {scope}{total != null ? ` · ${formatOperationalNumber(total)} matching` : ''} · Page {page} of {pages}</>}</span>
       {!hidePagination && <div className="flex flex-wrap items-center gap-3 sm:gap-6">
         <div className="flex items-center gap-2"><span className="text-[10px] font-bold tracking-wider text-muted-foreground">Rows per page</span>
           <div className="flex overflow-hidden rounded-none border border-border bg-surface-0">{sizes.map((size) => <button key={size} type="button" disabled={busy} aria-label={`${size} rows per page`} aria-pressed={table.getState().pagination.pageSize === size}

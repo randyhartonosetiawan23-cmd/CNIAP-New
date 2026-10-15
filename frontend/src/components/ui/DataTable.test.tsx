@@ -26,6 +26,16 @@ const rows: Row[] = [{ id: 1, name: 'NAS-1' }, { id: 2, name: 'NAS-2' }];
 const columns: Column<Row>[] = [{ header: 'Name', accessorKey: 'name' }];
 
 describe('DataTable controlled selection', () => {
+ it('shows mixed select-all state and a visible checked marker in operational tables', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<DataTable variant="operational" data={rows} columns={columns} enableRowSelection />);
+  await user.click(screen.getByRole('checkbox', { name: 'Select row 1' }));
+  expect(screen.getByRole('checkbox', { name: 'Select all rows on this page' })).toBePartiallyChecked();
+  const marker = container.querySelector('input[aria-label="Select row 1"] + div svg')?.parentElement;
+  expect(marker).toHaveClass('opacity-100');
+  await user.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
+  expect(screen.getByRole('checkbox', { name: 'Select row 2' })).toBeChecked();
+ });
  it('synchronizes row checkboxes when the parent selection changes', () => {
   const onSelectionChange = vi.fn();
   const { rerender } = render(

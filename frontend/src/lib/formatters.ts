@@ -15,7 +15,14 @@ export function formatBytes(bytes: number): string {
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+    return `${formatOperationalNumber(bytes / Math.pow(k, i))} ${sizes[i]}`;
+}
+
+/** English operational labels use one stable numeric locale across browser locales. */
+export function formatOperationalNumber(value: number | null | undefined, maximumFractionDigits = 2): string {
+    return typeof value === 'number' && Number.isFinite(value)
+        ? value.toLocaleString('en-GB', { maximumFractionDigits })
+        : '—';
 }
 
 /**

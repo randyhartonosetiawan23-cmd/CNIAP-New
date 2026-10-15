@@ -43,7 +43,8 @@ interface CheckboxProps
  size?: "sm" | "md" | "lg"
  onCheckedChange?: (checked: boolean) => void
  boxClassName?: string
- checkClassName?: string
+  checkClassName?: string
+  indeterminate?: boolean
 }
 
 const SIZE_CONFIG = {
@@ -59,11 +60,13 @@ const SIZE_CONFIG = {
 // REF : none
 const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
  (
- { label, description, size = "md", className, disabled, checked, onChange, onCheckedChange, boxClassName, checkClassName, ...props },
+ { label, description, size = "md", className, disabled, checked, onChange, onCheckedChange, boxClassName, checkClassName, indeterminate = false, ...props },
  ref
  ) => {
  const config = SIZE_CONFIG[size]
  const isChecked = checked ?? false
+ const inputRef = React.useRef<HTMLInputElement | null>(null)
+ React.useEffect(() => { if (inputRef.current) inputRef.current.indeterminate = indeterminate }, [indeterminate])
 
  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
  onChange?.(e)
@@ -81,12 +84,13 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
  >
  <div className="relative shrink-0">
  <input
- ref={ref}
+ ref={element => { inputRef.current = element; if (typeof ref === 'function') ref(element); else if (ref) ref.current = element }}
  type="checkbox"
  className="sr-only peer"
  checked={isChecked}
  onChange={handleChange}
  disabled={disabled}
+ aria-checked={indeterminate ? 'mixed' : undefined}
  {...props}
  />
   <div
@@ -101,9 +105,10 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
  )}
   >
   <div className={cn(
-   "opacity-0 transition-opacity duration-150 peer-checked:opacity-100",
+  "transition-opacity duration-150",
+  isChecked || indeterminate ? 'opacity-100' : 'opacity-0',
   )}>
-  <Check className={cn(config.icon, "text-white stroke-[3]", checkClassName)} />
+  {indeterminate ? <span aria-hidden="true" className={cn('h-0.5 w-2 bg-current text-white', checkClassName)} /> : <Check className={cn(config.icon, "text-white stroke-[3]", checkClassName)} />}
   </div>
   </div>
  </div>

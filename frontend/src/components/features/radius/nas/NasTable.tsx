@@ -105,6 +105,8 @@
 import React, { useMemo, useEffect, useRef, useState } from 'react';
 import { OperationalTable as DataTable, type Column } from '../operations/OperationalTable';
 import { sessionTableFooter } from '../sessions/SessionTableFooter';
+import { SessionStatusBadge } from '../sessions/SessionTableCells';
+import { formatOperationalNumber } from '@/lib/formatters';
 import {
   Edit,
   TrashCan as Trash,
@@ -173,7 +175,7 @@ function NasTelemetryBadge({ label, state, title }: { label: string; state: NasT
     <span
       title={title}
       className={cn(
-        'px-1.5 py-0.5 text-[8px] font-mono font-bold tracking-tight rounded-[3px] whitespace-nowrap cursor-help transition-colors',
+        'inline-flex min-h-4 items-center px-1.5 py-0.5 text-[9px] font-mono font-semibold tracking-tight rounded-[2px] whitespace-nowrap cursor-help transition-colors',
         state === 'healthy' && 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20',
         state === 'degraded' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
         state === 'stale' && 'text-amber-400 bg-amber-500/10 border border-amber-500/20',
@@ -440,21 +442,7 @@ export function NasTable({
                   {n.shortname || n.nasname}
                 </span>
 
-                {role === 'core_nas' && (
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0 uppercase">
-                    CORE
-                  </span>
-                )}
-                {role === 'switch' && (
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0 uppercase">
-                    SW
-                  </span>
-                )}
-                {role === 'access_point' && (
-                  <span className="px-1.5 py-0.5 text-[9px] font-bold tracking-wider rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 shrink-0 uppercase">
-                    AP
-                  </span>
-                )}
+                {['core_nas', 'switch', 'access_point'].includes(role) && <SessionStatusBadge label={role === 'core_nas' ? 'CORE' : role === 'switch' ? 'SW' : 'AP'} title="Device role; not connectivity status" />}
 
                 {hasChildren && (
                   <span className="text-[10px] text-sky-400/90 font-medium bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.2 rounded-full shrink-0">
@@ -787,7 +775,7 @@ export function NasTable({
  "font-bold tabular-nums text-[12px] leading-none",
  !n.is_enabled ? "text-muted-foreground/50 font-medium" : isHigh ? "text-amber-400" : "text-sky-400"
  )}>
- {!n.is_enabled || !hasSessionSample ? '--' : sessions.toLocaleString('en-US')}
+  {!n.is_enabled || !hasSessionSample ? '--' : formatOperationalNumber(sessions)}
  </span>
  <div className="h-1 w-12 bg-border rounded-full overflow-hidden">
  <div
@@ -1005,13 +993,15 @@ export function NasTable({
                  REASON  : Client-side filters and sorting operate only on the loaded cursor window.
                  IMPACT  : NAS inventory scope clarity; pagination and filtering behavior are unchanged.
                  REF     : NAS-ENTERPRISE-UX-AUDIT-2026-09-20 */}
-             <strong className="text-foreground-secondary">{processedData.length}</strong> visible · {loadedCount} loaded · {availableTotal ?? loadedCount} available
+             <strong className="text-foreground-secondary">{formatOperationalNumber(processedData.length)}</strong> visible · {formatOperationalNumber(loadedCount)} loaded · {formatOperationalNumber(availableTotal ?? loadedCount)} available
           </span>
         </div>
       </div>
 
       <DataTable<NasRow>
-        tableLayout="auto"
+        tableLayout="fixed"
+        actionsWidth={canWrite ? (canProbe ? 184 : 148) : canProbe ? 112 : 80}
+        minWidth={columns.reduce((sum, column) => sum + (column.size ?? 150), 0) + 56 + (canWrite ? (canProbe ? 184 : 148) : canProbe ? 112 : 80)}
         data={processedData}
         columns={columns}
         loading={loading}
@@ -1110,7 +1100,7 @@ export function NasTable({
       emptyDescription={hasActiveFilters ? "Adjust search query or filter criteria to view devices." : "Register a NAS router or gateway to begin RADIUS authentication & telemetry."}
        footer={table => data.length > 0 ? sessionTableFooter(table, {
          loaded: loadedCount, busy: loading, hidePagination, allowPageJump: true,
-         summary: <><span><strong className="text-foreground-secondary">{loadedCount.toLocaleString()}</strong> devices synchronized</span>{!hidePagination && <> · Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</>}</>,
+          summary: <><span><strong className="text-foreground-secondary">{formatOperationalNumber(loadedCount)}</strong> devices synchronized</span>{!hidePagination && <> · Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}</>}</>,
        }) : null}
  />
  </div>

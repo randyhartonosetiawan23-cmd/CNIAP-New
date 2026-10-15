@@ -108,6 +108,10 @@ import {
 import { Input } from './Input';
 import { Checkbox } from './Checkbox';
 import { cn } from '@/lib/utils';
+import { formatOperationalNumber } from '@/lib/formatters';
+
+const operationalSelectionBox = 'border border-muted-foreground bg-surface-0 shadow-none peer-checked:border-foreground peer-checked:bg-foreground peer-aria-[checked=mixed]:border-foreground peer-aria-[checked=mixed]:bg-foreground';
+const operationalStickyEdge = 'shadow-[-1px_0_0_var(--color-border-strong),-8px_0_12px_-10px_rgba(0,0,0,0.65)]';
 
 export interface Column<T> {
  header: string;
@@ -164,6 +168,7 @@ export interface DataTableProps<T> {
  preservePageOnRefresh?: boolean;
  stickyActions?: boolean;
  variant?: 'default' | 'operational';
+ proportionalColumns?: boolean;
 }
 
 export function DataTable<T extends { id: number | string }>({
@@ -208,12 +213,31 @@ export function DataTable<T extends { id: number | string }>({
  preservePageOnRefresh = false,
  stickyActions = false,
  variant = 'default',
+ proportionalColumns = false,
 }: DataTableProps<T>) {
  const [sorting, setSorting] = useState<SortingState>([]);
  const [globalFilter, setGlobalFilter] = useState('');
  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>(() =>
  Object.fromEntries((_selectedRows ?? []).map((row) => [String(row.id), true])),
  );
+ const scrollPanel = React.useRef<HTMLDivElement>(null);
+ const [scrollState, setScrollState] = useState({ overflow: false, left: false, right: false, width: 0 });
+ useEffect(() => {
+  const panel = scrollPanel.current;
+  if (!panel || variant !== 'operational') return;
+  const update = () => {
+   const maximum = panel.scrollWidth - panel.clientWidth;
+   const minimum = panel.firstElementChild ? getComputedStyle(panel.firstElementChild).minWidth : '';
+   const width = Math.max(panel.clientWidth, minimum.endsWith('px') ? Number.parseFloat(minimum) : 0);
+   const next = { overflow: maximum > 1, left: panel.scrollLeft > 1, right: panel.scrollLeft < maximum - 1, width };
+   setScrollState(current => current.overflow === next.overflow && current.left === next.left && current.right === next.right && current.width === next.width ? current : next);
+  };
+  update();
+  panel.addEventListener('scroll', update, { passive: true });
+  const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+  observer?.observe(panel);if (panel.firstElementChild) observer?.observe(panel.firstElementChild);
+  return () => { panel.removeEventListener('scroll', update);observer?.disconnect(); };
+ }, [variant, data, columns, loading, actionsWidth, proportionalColumns]);
  // [DATE: 2026-07-20] [randyhartonosetiawan23@mhs.politala.ac.id]
  // CHANGE  : Synchronize TanStack rowSelection with the parent-controlled selected rows.
  // REASON  : Clearing NAS bulk selection previously left stale checked rows in the table.
@@ -332,7 +356,7 @@ export function DataTable<T extends { id: number | string }>({
  "transition-colors duration-200 text-xs font-medium text-foreground-secondary",
  isClientSide && "text-xs"
  )}>
- {typeof cellContent === 'number' ? variant==='operational'?cellContent.toLocaleString(undefined,{maximumFractionDigits:3}):cellContent.toFixed(2) : String(cellContent)}
+  {typeof cellContent === 'number' ? variant==='operational'?formatOperationalNumber(cellContent,3):cellContent.toFixed(2) : String(cellContent)}
  </div>
  );
  },
@@ -362,11 +386,13 @@ export function DataTable<T extends { id: number | string }>({
  <div className={tableLayout === 'fixed' ? 'flex items-center justify-center' : 'px-1'}>
  <Checkbox
  checked={table.getIsAllPageRowsSelected()}
+ indeterminate={variant === 'operational' && table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()}
  onCheckedChange={(val) => table.toggleAllPageRowsSelected(val)}
  aria-label="Select all rows on this page"
  size={selectionSize}
  className={cn('min-h-6 min-w-6', tableLayout === 'fixed' && 'items-center justify-center')}
- boxClassName={cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
+ boxClassName={variant === 'operational' ? cn(selectionBoxClassName, operationalSelectionBox) : cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
+ checkClassName={variant === 'operational' ? 'text-background' : undefined}
  />
  </div>
  ),
@@ -379,7 +405,8 @@ export function DataTable<T extends { id: number | string }>({
  aria-label={`Select row ${row.id}`}
  size={selectionSize}
  className={cn('min-h-6 min-w-6', tableLayout === 'fixed' && 'items-center justify-center')}
- boxClassName={cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
+ boxClassName={variant === 'operational' ? cn(selectionBoxClassName, operationalSelectionBox) : cn("border-zinc-500/70 bg-zinc-950/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] peer-checked:border-primary peer-checked:bg-primary", selectionBoxClassName)}
+ checkClassName={variant === 'operational' ? 'text-background' : undefined}
  />
  </div>
  ),
@@ -573,13 +600,19 @@ export function DataTable<T extends { id: number | string }>({
  "w-full rounded-none bg-surface-0 overflow-hidden flex flex-col shadow-none border-t border-border",
  !borderless && "border-x border-b border-border"
  )}>
- <div className="w-full overflow-x-auto custom-scrollbar relative">
+  <div ref={scrollPanel} data-ui-contract="table-scroll-region" role={variant === 'operational' && scrollState.overflow ? 'region' : undefined} aria-label={variant === 'operational' && scrollState.overflow ? 'Scrollable table columns' : undefined} tabIndex={variant === 'operational' && scrollState.overflow ? 0 : undefined} className="w-full overflow-x-auto custom-scrollbar relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
  {/* [2026-05-17] engineer@sistem.id
  CHANGE : Upgraded table width to use both w-full and min-w-full.
  REASON : Solves the horizontal clipping bug where table row background colors (zebra striping) cut off at the viewport boundary when columns overflowed.
  IMPACT : DataTable.tsx responsive layout and background spanning
  REF : NOC-TABLE-CLIPPING-FIX */}
- <table className="w-full min-w-full text-sm text-left border-collapse" style={{ tableLayout }}>
+ <table className="w-full min-w-full text-sm text-left border-collapse" style={{ tableLayout, width: proportionalColumns && tableLayout === 'fixed' && scrollState.width > 0 ? scrollState.width : undefined }}>
+ {proportionalColumns && tableLayout === 'fixed' && (() => {
+  const visible = table.getVisibleLeafColumns();
+  const fixed = visible.filter(column => column.id === 'select' || column.id === 'actions').reduce((sum, column) => sum + column.getSize(), 0);
+  const total = visible.filter(column => column.id !== 'select' && column.id !== 'actions').reduce((sum, column) => sum + column.getSize(), 0);
+  return <colgroup>{visible.map(column => <col key={column.id} data-column-id={column.id} style={{ width: column.id === 'select' || column.id === 'actions' || scrollState.width === 0 ? column.getSize() : Math.max(0, scrollState.width - fixed) * column.getSize() / total }} />)}</colgroup>;
+ })()}
  <thead className={cn(
  "bg-surface-1 border-b border-border",
  stickyHeader && "sticky top-0 z-10"
@@ -630,9 +663,10 @@ export function DataTable<T extends { id: number | string }>({
  rowSpan > 1 ? 'align-bottom' : 'align-middle',
  meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
  meta?.className,
- stickyActions && header.column.id === 'actions' && 'sticky right-0 z-20'
+  stickyActions && header.column.id === 'actions' && 'sticky right-0 z-20',
+  variant === 'operational' && stickyActions && header.column.id === 'actions' && operationalStickyEdge
  )}
- style={{ width: widthStyle }}
+  style={{ width: proportionalColumns && tableLayout === 'fixed' ? undefined : widthStyle }}
  aria-sort={
   header.column.getCanSort()
    ? header.column.getIsSorted() === 'asc'
@@ -658,7 +692,8 @@ export function DataTable<T extends { id: number | string }>({
  <td key={j} className={cn(
  "px-4",
  density === 'compact' ? 'py-2' : density === 'relaxed' ? 'py-6' : 'py-4',
- stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-surface-0'
+  stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-surface-0',
+  variant === 'operational' && stickyActions && column.id === 'actions' && operationalStickyEdge
  )}>
  <div className={cn('h-3 w-full animate-pulse rounded-none',variant==='operational'?'bg-surface-2':'bg-surface-1/40')} />
  </td>
@@ -696,7 +731,8 @@ export function DataTable<T extends { id: number | string }>({
  // REF : NOC-ZEBRA-UNIFICATION
  zebra && idx % 2 === 0 ? "bg-surface-1" : "bg-surface-2",
  row.getIsSelected() ? (stickyActions ? 'bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-surface-0))]' : "bg-primary/10") : "hover:bg-surface-highlight",
- typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName
+  typeof rowClassName === 'function' ? rowClassName(row.original) : rowClassName,
+  variant === 'operational' && stickyActions && 'transition-none'
  )}
  >
  {row.getVisibleCells().map((cell, i) => {
@@ -715,9 +751,11 @@ export function DataTable<T extends { id: number | string }>({
  'align-middle relative transition-colors border-r border-border/10 last:border-r-0',
  meta?.align === 'right' ? 'text-right' : meta?.align === 'center' ? 'text-center' : 'text-left',
  meta?.className,
- stickyActions && cell.column.id === 'actions' && 'sticky right-0 z-[1] bg-inherit transition-none'
+  stickyActions && cell.column.id === 'actions' && 'sticky right-0 z-[1] transition-none',
+  stickyActions && cell.column.id === 'actions' && (variant !== 'operational' ? 'bg-inherit' : row.getIsSelected() ? 'bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-surface-0))]' : zebra && idx % 2 === 0 ? 'bg-surface-1 group-hover:bg-surface-highlight' : 'bg-surface-2 group-hover:bg-surface-highlight'),
+  variant === 'operational' && stickyActions && cell.column.id === 'actions' && operationalStickyEdge
  )}
- style={{ width: shouldStretch ? '100%' : (cell.column.getSize() !== 150 ? cell.column.getSize() : undefined) }}
+  style={{ width: proportionalColumns && tableLayout === 'fixed' ? undefined : shouldStretch ? '100%' : (cell.column.getSize() !== 150 ? cell.column.getSize() : undefined) }}
  >
  {i === 0 && row.getIsSelected() && (
  <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary shadow-[0_0_8px_rgba(0,111,255,0.6)]" />
@@ -791,9 +829,10 @@ export function DataTable<T extends { id: number | string }>({
  column.id === 'select' ? 'px-3' : 'px-4',
  density === 'compact' ? 'py-2.5' : density === 'relaxed' ? 'py-6' : 'py-4',
  'align-middle relative border-r border-border/10 last:border-r-0',
- stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-inherit'
+  stickyActions && column.id === 'actions' && 'sticky right-0 z-[1] bg-inherit',
+  variant === 'operational' && stickyActions && column.id === 'actions' && operationalStickyEdge
  )}
- style={{ width: widthStyle }}
+  style={{ width: proportionalColumns && tableLayout === 'fixed' ? undefined : widthStyle }}
  >
  <div className="h-4" />
  </td>
@@ -819,10 +858,16 @@ export function DataTable<T extends { id: number | string }>({
  </table>
  </div>
 
- {footer && footerOutside && (
+  {footer && footerOutside && (
+   <React.Fragment>
+   {variant === 'operational' && scrollState.overflow && <div data-ui-contract="table-scroll-controls" className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-1 px-4 py-2 text-[11px] text-muted-foreground">
+    <span>{scrollState.right ? 'More columns to the right' : 'End of table columns'} · scroll or use the arrows</span>
+    <div className="flex items-center gap-1">{([-1, 1] as const).map(direction => <button key={direction} type="button" aria-label={`Scroll table ${direction < 0 ? 'left' : 'right'}`} disabled={direction < 0 ? !scrollState.left : !scrollState.right} onClick={() => scrollPanel.current?.scrollBy({ left: direction * Math.max(240, scrollPanel.current.clientWidth * 0.75), behavior: 'smooth' })} className="flex h-8 w-8 items-center justify-center border border-border text-foreground transition-colors hover:bg-surface-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">{direction < 0 ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}</button>)}</div>
+   </div>}
   <div data-ui-contract={variant==='operational'?'operational-table-footer':undefined} className="border-t border-border bg-surface-1 px-4 py-3">
    {footerIsTableCell ? (footerContent as React.ReactElement<{ children?: React.ReactNode }>).props.children : footerContent}
-  </div>
+   </div>
+   </React.Fragment>
  )}
 
  {!hidePagination && !footer && (

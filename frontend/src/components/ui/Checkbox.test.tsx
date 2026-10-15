@@ -4,6 +4,17 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { Checkbox } from './Checkbox';
 
 describe('Checkbox Component', () => {
+ it('shows the checkmark for controlled checked state and represents partial selection natively', () => {
+  const { container, rerender } = render(<Checkbox checked />);
+  expect(container.querySelector('svg')?.parentElement).toHaveClass('opacity-100');
+  rerender(<Checkbox checked={false} indeterminate />);
+  expect(screen.getByRole('checkbox')).toBePartiallyChecked();
+  expect(screen.getByRole('checkbox')).toHaveAttribute('aria-checked', 'mixed');
+  expect(container.querySelector('svg')).toBeNull();
+  rerender(<Checkbox checked={false} />);
+  expect(screen.getByRole('checkbox')).not.toBePartiallyChecked();
+  expect(container.querySelector('svg')?.parentElement).toHaveClass('opacity-0');
+ });
  it('renders without label correctly', () => {
  render(<Checkbox data-testid="basic-checkbox" />);
  // The underlying input checkbox has sr-only class but should be in document
