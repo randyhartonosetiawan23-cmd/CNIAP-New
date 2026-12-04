@@ -48,7 +48,7 @@ env_logger = "0.11"
 dotenvy = "0.15"
 
 # Database (async PostgreSQL only - no MySQL to avoid rsa vulnerability)
-sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls", "ipnetwork", "macros", "uuid", "json"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls", "ipnetwork", "macros", "uuid", "json"] }
 
 # Message queue
 lapin = { version = "4.5", features = ["rustls", "tokio"] }  # RabbitMQ client
