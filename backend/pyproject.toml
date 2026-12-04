@@ -67,7 +67,7 @@ dependencies = [
     # GROUP 3: DATABASE & ORM (Async PostgreSQL)
     # =========================================================================
     "sqlmodel>=0.0.37",                # SQLAlchemy + Pydantic ORM
-    "sqlalchemy==2.0.49",              # UPGRADED Apr 2026
+    "sqlalchemy==2.1.9",              # UPGRADED Apr 2026
     "asyncpg>=0.31.0",                 # PostgreSQL async driver
     "alembic>=1.18.4",                 # Database migrations
     "greenlet>=3.3.2",                 # Async context support
