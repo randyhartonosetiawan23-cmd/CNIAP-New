@@ -56,7 +56,7 @@ rustls-pemfile = "2.1" # [HARDENING] Required for mTLS certificate parsing
 tokio-rustls = "0.26" # [HARDENING] Required for mTLS
 rustls = { version = "0.23", features = ["ring"] } # [HARDENING]
 tokio-executor-trait = "2.1"
-tokio-reactor-trait = "1.1"
+tokio-reactor-trait = "4.1"
 futures-util = { version = "0.3", features = ["sink"] }  # For StreamExt trait
 tonic = "0.12"
 prost = "0.13"
