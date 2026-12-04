@@ -90,7 +90,7 @@ urlencoding = "2"
 
 # Regex for Syslog Parsing
 regex = "1.10"
-aes = "0.8"
+aes = "0.9"
 cbc = "0.1"
 pbkdf2 = { version = "0.12", features = ["simple"] }
 hmac = "0.12"
